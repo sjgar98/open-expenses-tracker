@@ -55,4 +55,10 @@ export const EXPENSE_CATEGORY_ICONS: Readonly<IconOption[]> = [
   { label: 'Redeem', icon: 'redeem' },
   { label: 'Health Cross', icon: 'health_cross' },
   { label: 'Health And Beauty', icon: 'health_and_beauty' },
+  { label: 'Hardware', icon: 'hardware' },
+  { label: 'Receipt Long', icon: 'receipt_long' },
+  { label: 'Bolt', icon: 'bolt' },
+  { label: 'Subscriptions', icon: 'subscriptions' },
+  { label: 'Fitness Center', icon: 'fitness_center' },
+  { label: 'Local Gas Station', icon: 'local_gas_station' },
 ].sort((a, b) => a.label.localeCompare(b.label));
