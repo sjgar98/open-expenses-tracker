@@ -1,4 +1,6 @@
 import { useSnackbar } from 'notistack';
+import { useDispatch } from 'react-redux';
+import { setCredentials } from '../../services/store/slices/authSlice';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Layout from '../../components/Layout/Layout';
@@ -20,6 +22,7 @@ function isChangingPassword(values: UserSettingsDto) {
 export default function Settings() {
   const { t } = useTranslation();
   const { enqueueSnackbar } = useSnackbar();
+  const dispatch = useDispatch();
   const queryClient = useQueryClient();
   const [initialState, setInitialState] = useState<UserSettings | null>(null);
   const [passwords, setPasswords] = useState({ newPassword: '', repeatPassword: '' });
@@ -76,7 +79,8 @@ export default function Settings() {
       const { currentPassword, newPassword, repeatPassword, ...settings } = values;
       const body = changingPassword ? { ...settings, currentPassword, newPassword, repeatPassword } : settings;
       ApiService.updateUserSettings(body)
-        .then((response) => {
+        .then(({ access_token, ...response }) => {
+          if (access_token) dispatch(setCredentials(access_token));
           setInitialState(response);
           setInitialValues({ ...response, ...EMPTY_PASSWORD_FIELDS });
           reset();

@@ -18,8 +18,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: any): Promise<Omit<User, 'passwordHash'>> {
-    const user = await this.authService.validateJwtUuid(payload.sub);
+  async validate(payload: { sub: string; ver?: number }): Promise<Omit<User, 'passwordHash'>> {
+    const user = await this.authService.validateJwtUuid(payload.sub, payload.ver);
     return user;
   }
 }

@@ -44,7 +44,9 @@
         "passwordComposition": "La contraseña debe tener al menos 8 caracteres, contener letras mayúsculas y minúsculas, números y caracteres especiales",
         "passwordMismatch": "Las contraseñas no coinciden",
         "emailInvalid": "El correo electrónico debe ser una dirección de correo válida",
-        "emailTaken": "La dirección de correo electrónico ya está en uso"
+        "emailTaken": "La dirección de correo electrónico ya está en uso",
+        "usernameTooLong": "El nombre de usuario debe tener como máximo 64 caracteres",
+        "passwordTooLong": "La contraseña debe tener como máximo 256 caracteres"
       },
       "requirements": {
         "minLength": "Al menos 8 caracteres",
@@ -717,7 +719,8 @@
       },
       "errors": {
         "passwordFieldsRequired": "Todos los campos de contraseña son obligatorios para cambiarla",
-        "invalidCurrentPassword": "La contraseña actual es incorrecta"
+        "invalidCurrentPassword": "La contraseña actual es incorrecta",
+        "passwordChangeLocked": "Demasiados intentos fallidos. Intenta de nuevo más tarde."
       }
     },
     "status": {

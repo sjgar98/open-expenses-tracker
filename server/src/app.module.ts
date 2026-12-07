@@ -13,7 +13,8 @@ import { ExpensesModule } from './modules/expenses/expenses.module';
 import { SavingsModule } from './modules/savings/savings.module';
 import { IncomeModule } from './modules/income/income.module';
 import { PaymentMethodsModule } from './modules/payment-methods/payment-methods.module';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ClientNetworkThrottlerGuard } from './guards/client-network-throttler.guard';
 import { TaxesModule } from './modules/taxes/taxes.module';
 import { HolidayCalendarsModule } from './modules/holiday-calendars/holiday-calendars.module';
 import { SchedulingModule } from './modules/scheduling/scheduling.module';
@@ -111,7 +112,7 @@ const NO_CACHE_STATIC_FILES = new Set(['index.html', 'sw.js', 'manifest.webmanif
   providers: [
     {
       provide: 'APP_GUARD',
-      useClass: ThrottlerGuard,
+      useClass: ClientNetworkThrottlerGuard,
     },
   ],
 })

@@ -44,7 +44,9 @@
         "passwordComposition": "Password must be at least 8 characters long, contain uppercase and lowercase letters, numbers, and special characters",
         "passwordMismatch": "Passwords do not match",
         "emailInvalid": "Email must be a valid email address",
-        "emailTaken": "Email address is already in use"
+        "emailTaken": "Email address is already in use",
+        "usernameTooLong": "Username must be at most 64 characters",
+        "passwordTooLong": "Password must be at most 256 characters"
       },
       "requirements": {
         "minLength": "At least 8 characters",
@@ -713,7 +715,8 @@
       },
       "errors": {
         "passwordFieldsRequired": "All password fields are required to change the password",
-        "invalidCurrentPassword": "Current password is incorrect"
+        "invalidCurrentPassword": "Current password is incorrect",
+        "passwordChangeLocked": "Too many failed attempts. Try again later."
       }
     },
     "status": {

@@ -70,6 +70,7 @@ export default function SignUp() {
                   {...getInputProps('username')}
                   type="text"
                   label={t('login.fields.username')}
+                  maxLength={64}
                   required
                   disabled={isSubmitting}
                 />

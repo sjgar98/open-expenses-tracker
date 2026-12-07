@@ -12,6 +12,10 @@ export interface UserSettings {
   showDeletedOptions: boolean;
 }
 
+export interface UpdatedUserSettings extends UserSettings {
+  access_token?: string;
+}
+
 export interface ScheduledSyncResult {
   expenses: number;
   incomes: number;

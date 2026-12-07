@@ -24,15 +24,27 @@ export class InvalidCurrentPasswordException extends HttpException {
   }
 }
 
-export class AccountLockedException extends HttpException {
-  constructor(retryAfterSeconds: number) {
+class AttemptsLockedException extends HttpException {
+  constructor(message: string, retryAfterSeconds: number) {
     super(
       {
         statusCode: HttpStatus.TOO_MANY_REQUESTS,
-        message: 'login.errors.accountLocked',
+        message,
         retryAfter: retryAfterSeconds,
       },
       HttpStatus.TOO_MANY_REQUESTS
     );
+  }
+}
+
+export class AccountLockedException extends AttemptsLockedException {
+  constructor(retryAfterSeconds: number) {
+    super('login.errors.accountLocked', retryAfterSeconds);
+  }
+}
+
+export class PasswordChangeLockedException extends AttemptsLockedException {
+  constructor(retryAfterSeconds: number) {
+    super('settings.errors.passwordChangeLocked', retryAfterSeconds);
   }
 }

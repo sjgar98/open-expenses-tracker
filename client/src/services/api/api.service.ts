@@ -13,7 +13,7 @@ import type { PaginatedResults } from '../../model/pagination';
 import type { ExpenseCategory, ExpenseCategoryDto } from '../../model/expense-categories';
 import type { IncomeSource, IncomeSourceDto } from '../../model/income-source';
 import type { ExpensesHeatmap, MonthlySummary, PieChartData, StatisticsResponse, UpcomingDueDate, } from '../../model/widget';
-import type { ScheduledSyncResult, UserSettings, UserSettingsDto } from '../../model/user-settings';
+import type { ScheduledSyncResult, UpdatedUserSettings, UserSettings, UserSettingsDto, } from '../../model/user-settings';
 import type { SavingsBucket, SavingsBucketDto, SavingsBucketWithAmounts } from '../../model/savings-buckets';
 import type { Saving, SavingDto, SavingFilterDto } from '../../model/savings';
 
@@ -33,8 +33,8 @@ export class ApiService {
     return axios.get<UserSettings>(`${this.API_BASE_URL}/user-settings`).then((res) => res.data);
   }
 
-  static async updateUserSettings(settingsDto: UserSettingsDto): Promise<UserSettings> {
-    return axios.put<UserSettings>(`${this.API_BASE_URL}/user-settings`, settingsDto).then((res) => res.data);
+  static async updateUserSettings(settingsDto: UserSettingsDto): Promise<UpdatedUserSettings> {
+    return axios.put<UpdatedUserSettings>(`${this.API_BASE_URL}/user-settings`, settingsDto).then((res) => res.data);
   }
 
   static async syncScheduledEvents(): Promise<ScheduledSyncResult> {

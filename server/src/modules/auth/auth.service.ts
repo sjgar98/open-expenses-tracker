@@ -6,9 +6,10 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { LoggedUser } from 'src/entities/user.entity';
 import { SignUpDto } from 'src/dto/auth.dto';
-import { InvalidCredentialsException } from 'src/exceptions/auth.exceptions';
+import { AccountLockedException, InvalidCredentialsException } from 'src/exceptions/auth.exceptions';
 import { ApiKeysService } from '../api-keys/api-keys.service';
-import { LoginAttemptsService } from './login-attempts.service';
+import { LoginAttemptsService } from '../login-attempts/login-attempts.service';
+import { loginAttemptScopes } from 'src/utils/login-attempt.utils';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -30,7 +31,7 @@ export class AuthService implements OnModuleInit {
   }
 
   async login(user: LoggedUser) {
-    const payload = { sub: user.uuid, username: user.username, isAdmin: user.isAdmin };
+    const payload = { sub: user.uuid, username: user.username, isAdmin: user.isAdmin, ver: user.tokenVersion };
     return {
       access_token: this.jwtService.sign(payload),
     };
@@ -43,10 +44,7 @@ export class AuthService implements OnModuleInit {
       email: signUpDto.email,
       isAdmin: false,
     });
-    const payload = { sub: savedNewUser.uuid, username: savedNewUser.username, isAdmin: savedNewUser.isAdmin };
-    return {
-      access_token: this.jwtService.sign(payload),
-    };
+    return this.login(savedNewUser);
   }
 
   async requestApiKey(user: LoggedUser): Promise<string> {
@@ -54,24 +52,25 @@ export class AuthService implements OnModuleInit {
     return uuid;
   }
 
-  async validateUser(username: string, pass: string): Promise<LoggedUser> {
-    this.loginAttemptsService.assertNotLocked(username);
+  async validateUser(username: string, pass: string, clientNetwork: string): Promise<LoggedUser> {
+    const scopes = loginAttemptScopes(username, clientNetwork);
+    const reservation = await this.loginAttemptsService.reserve(scopes);
+    if (reservation.isLocked) throw new AccountLockedException(reservation.retryAfterSeconds);
     const user = await this.usersService.findUserByUsername(username);
     const matches = await compare(pass, user?.passwordHash ?? this.dummyHash);
     if (!user || !matches) {
-      this.loginAttemptsService.recordFailure(username);
-      this.loginAttemptsService.assertNotLocked(username);
+      if (reservation.reachedLimit) throw new AccountLockedException(reservation.retryAfterSeconds);
       throw new InvalidCredentialsException();
     }
-    this.loginAttemptsService.recordSuccess(username);
+    await this.loginAttemptsService.clear(scopes);
     await this.usersService.rehashPasswordIfOutdated(user, pass);
     const { passwordHash, ...result } = user;
     return result;
   }
 
-  async validateJwtUuid(uuid: string): Promise<LoggedUser> {
+  async validateJwtUuid(uuid: string, tokenVersion: number | undefined): Promise<LoggedUser> {
     const user = await this.usersService.findUserByUUID(uuid);
-    if (!user) throw new InvalidCredentialsException();
+    if (!user || (tokenVersion ?? 0) !== user.tokenVersion) throw new InvalidCredentialsException();
     const { passwordHash, ...result } = user;
     return result;
   }

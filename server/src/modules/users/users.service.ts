@@ -3,10 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
 import { compare, getRounds, hash } from 'bcrypt';
 import { UserSettings } from 'src/entities/user-settings.entity';
-import { User } from 'src/entities/user.entity';
+import { LoggedUser, User } from 'src/entities/user.entity';
 import { InvalidCurrentPasswordException, UserEmailTakenException, UserNameTakenException, } from 'src/exceptions/auth.exceptions';
 import { NewUserBody } from 'src/types/users';
-import { Repository } from 'typeorm';
+import { QueryFailedError, Repository } from 'typeorm';
 
 @Injectable()
 export class UsersService {
@@ -47,7 +47,12 @@ export class UsersService {
       isAdmin: isFirstUser || newUserBody.isAdmin,
       settings: new UserSettings(),
     });
-    return this.userRepository.save(newUser);
+    try {
+      return await this.userRepository.save(newUser);
+    } catch (error) {
+      if (isDuplicateEntryError(error)) throw new UserNameTakenException();
+      throw error;
+    }
   }
 
   async rehashPasswordIfOutdated(user: User, password: string): Promise<void> {
@@ -56,11 +61,17 @@ export class UsersService {
     await this.userRepository.save(user);
   }
 
-  async changePassword(uuid: string, currentPassword: string, newPassword: string): Promise<void> {
+  async changePassword(uuid: string, currentPassword: string, newPassword: string): Promise<LoggedUser> {
     const user = await this.userRepository.findOneOrFail({ where: { uuid } });
     const matches = await compare(currentPassword, user.passwordHash);
     if (!matches) throw new InvalidCurrentPasswordException();
     user.passwordHash = await hash(newPassword, this.bcryptRounds);
-    await this.userRepository.save(user);
+    user.tokenVersion += 1;
+    const { passwordHash, ...result } = await this.userRepository.save(user);
+    return result;
   }
+}
+
+function isDuplicateEntryError(error: unknown): boolean {
+  return error instanceof QueryFailedError && (error.driverError as { code?: string })?.code === 'ER_DUP_ENTRY';
 }

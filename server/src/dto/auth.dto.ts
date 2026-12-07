@@ -1,4 +1,4 @@
-import { Equals, IsAlphanumeric, IsEmail, IsEmpty, IsNotEmpty, IsOptional, IsStrongPassword, ValidateIf, } from 'class-validator';
+import { IsAlphanumeric, IsEmail, IsEmpty, IsNotEmpty, IsOptional, IsString, IsStrongPassword, MaxLength, ValidateIf, } from 'class-validator';
 
 export const STRONG_PASSWORD_OPTIONS = {
   minLength: 8,
@@ -8,17 +8,27 @@ export const STRONG_PASSWORD_OPTIONS = {
   minSymbols: 1,
 };
 
+export const USERNAME_MAX_LENGTH = 64;
+export const PASSWORD_MAX_LENGTH = 256;
+
 export class SignInDto {
+  @IsString({ message: 'login.errors.invalidCredentials' })
+  @MaxLength(USERNAME_MAX_LENGTH, { message: 'login.errors.invalidCredentials' })
   @IsAlphanumeric(undefined, { message: 'login.errors.invalidCredentials' })
   username: string;
 
+  @IsString({ message: 'login.errors.invalidCredentials' })
+  @IsNotEmpty({ message: 'login.errors.invalidCredentials' })
+  @MaxLength(PASSWORD_MAX_LENGTH, { message: 'login.errors.invalidCredentials' })
   password: string;
 }
 
 export class SignUpDto {
-  @IsAlphanumeric(undefined, { message: 'register.errors.passwordComposition' })
+  @MaxLength(USERNAME_MAX_LENGTH, { message: 'register.errors.usernameTooLong' })
+  @IsAlphanumeric(undefined, { message: 'register.errors.usernameAlphanumeric' })
   username: string;
 
+  @MaxLength(PASSWORD_MAX_LENGTH, { message: 'register.errors.passwordTooLong' })
   @IsStrongPassword(STRONG_PASSWORD_OPTIONS, { message: 'register.errors.passwordComposition' })
   password: string;
 
