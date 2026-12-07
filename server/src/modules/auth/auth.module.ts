@@ -7,10 +7,11 @@ import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { ApiKeyStrategy } from './strategies/api-key.strategy';
 import { AuthController } from './auth.controller';
+import { LoginAttemptsService } from './login-attempts.service';
 
 @Module({
   imports: [UsersModule, ApiKeysModule, PassportModule.register({ session: true })],
-  providers: [AuthService, LocalStrategy, JwtStrategy, ApiKeyStrategy],
+  providers: [AuthService, LocalStrategy, JwtStrategy, ApiKeyStrategy, LoginAttemptsService],
   controllers: [AuthController],
 })
 export class AuthModule {}

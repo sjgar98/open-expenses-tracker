@@ -3,6 +3,7 @@ import { ProtectedAuthGuard } from '../auth/guards/protected.guard';
 import { UserSettingsService } from './user-settings.service';
 import { UserSettingsDto } from 'src/dto/user-settings.dto';
 import { LoggedUser } from 'src/entities/user.entity';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('user-settings')
 @UseGuards(ProtectedAuthGuard)
@@ -16,6 +17,7 @@ export class UserSettingsController {
   }
 
   @Put()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
   async updateUserSettings(@Request() req, @Body() settingsDto: UserSettingsDto) {
     const user: LoggedUser = req.user;
     return this.userSettingsService.updateUserSettings(user, settingsDto);

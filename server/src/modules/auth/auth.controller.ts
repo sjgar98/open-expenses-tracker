@@ -12,13 +12,14 @@ export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
   @UseGuards(LocalAuthGuard)
-  @Throttle({ default: { limit: 5, ttl: 300000 } })
+  @Throttle({ default: { limit: 20, ttl: 300000 } })
   @Post('login')
   async login(@Request() req, @Body() body: SignInDto) {
     const user: LoggedUser = req.user;
     return this.authService.login(user);
   }
 
+  @Throttle({ default: { limit: 5, ttl: 3600000 } })
   @Post('register')
   async register(@Body() body: SignUpDto) {
     return this.authService.register(body);

@@ -25,7 +25,9 @@
         "register": "Registrarse"
       },
       "errors": {
-        "invalidCredentials": "Usuario o contraseña inválidos"
+        "invalidCredentials": "Usuario o contraseña inválidos",
+        "accountLocked": "Demasiados intentos fallidos.",
+        "lockedCountdown": "Demasiados intentos fallidos. Intenta de nuevo en {{time}}."
       }
     },
     "register": {

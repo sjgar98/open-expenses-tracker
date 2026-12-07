@@ -61,6 +61,7 @@ You can generate a strong secret with `openssl rand -base64 48`.
 | `DB_NAME` | No | `openexpensestracker` | Database name. |
 | `DB_LOGGING` | No | `false` | Log SQL queries. |
 | `ICS_FETCH_ALLOW_PRIVATE_NETWORKS` | No | `false` | Allow holiday calendar URL imports from localhost and private network addresses. |
+| `TRUSTED_PROXIES` | No | `loopback` | Comma-separated IPs or CIDR subnets of your reverse proxies, used to read the client IP for rate limiting. Also accepts `loopback`, `linklocal` and `uniquelocal`. |
 | `TZ` | No | | Container time zone. |
 
 ### 2. Create `docker-compose.yml`

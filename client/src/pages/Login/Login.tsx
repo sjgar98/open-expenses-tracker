@@ -3,14 +3,52 @@ import { useDispatch } from 'react-redux';
 import { setCredentials } from '../../services/store/slices/authSlice';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { parseError } from '../../utils/error-parser.utils';
 import { ApiService } from '../../services/api/api.service';
 import { useSnackbar } from 'notistack';
 import Layout from '../../components/Layout/Layout';
-import { Box, Button, Paper, PasswordInput, TextInput, Title } from '@mantine/core';
+import { Box, Button, Paper, PasswordInput, Text, TextInput, Title } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { IconLogin, IconUserPlus } from '@tabler/icons-react';
+
+function getRetryAfterSeconds(error: unknown): number | null {
+  if (!axios.isAxiosError<{ retryAfter?: number }>(error) || error.response?.status !== 429) return null;
+  const seconds = Number(error.response.data?.retryAfter ?? error.response.headers['retry-after']);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+}
+
+function formatCountdown(totalSeconds: number): string {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+}
+
+function useLockCountdown() {
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const [remainingSeconds, setRemainingSeconds] = useState(0);
+
+  useEffect(() => {
+    if (lockedUntil === null) return;
+    const tick = () => {
+      const remaining = Math.ceil((lockedUntil - Date.now()) / 1000);
+      if (remaining <= 0) {
+        setLockedUntil(null);
+        setRemainingSeconds(0);
+      } else {
+        setRemainingSeconds(remaining);
+      }
+    };
+    tick();
+    const interval = setInterval(tick, 1000);
+    return () => clearInterval(interval);
+  }, [lockedUntil]);
+
+  const lockFor = (seconds: number) => setLockedUntil(Date.now() + seconds * 1000);
+
+  return { isLocked: lockedUntil !== null, remainingSeconds, lockFor };
+}
 
 export default function Login() {
   const { t } = useTranslation();
@@ -18,6 +56,7 @@ export default function Login() {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { isLocked, remainingSeconds, lockFor } = useLockCountdown();
 
   const { onSubmit, key, getInputProps } = useForm<LoginDto>({
     mode: 'uncontrolled',
@@ -38,6 +77,11 @@ export default function Login() {
       })
       .catch((error) => {
         setIsSubmitting(false);
+        const retryAfterSeconds = getRetryAfterSeconds(error);
+        if (retryAfterSeconds !== null) {
+          lockFor(retryAfterSeconds);
+          return;
+        }
         enqueueSnackbar(t(parseError(error) ?? 'Error'), { variant: 'error' });
       });
   }
@@ -76,14 +120,19 @@ export default function Login() {
                     required
                     disabled={isSubmitting}
                   />
-                  <div className="d-flex justify-content-between gap-3 mt-5">
+                  {isLocked && (
+                    <Text c="red" size="sm" ta="center" className="my-2">
+                      {t('login.errors.lockedCountdown', { time: formatCountdown(remainingSeconds) })}
+                    </Text>
+                  )}
+                  <div className={`d-flex justify-content-between gap-3 ${isLocked ? '' : 'mt-5'}`}>
                     <Button variant="outline" color="blue" onClick={onSignUp} disabled={isSubmitting}>
                       <Box className="d-flex align-items-center gap-2">
                         <IconUserPlus />
                         <span>{t('actions.register')}</span>
                       </Box>
                     </Button>
-                    <Button variant="filled" color="green" type="submit" disabled={isSubmitting}>
+                    <Button variant="filled" color="green" type="submit" disabled={isSubmitting || isLocked}>
                       <Box className="d-flex align-items-center gap-2">
                         <IconLogin />
                         <span>{t('actions.login')}</span>

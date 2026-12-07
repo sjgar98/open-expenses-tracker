@@ -27,6 +27,7 @@ import { UserSettingsModule } from './modules/user-settings/user-settings.module
 import { HealthModule } from './modules/health/health.module';
 import { StringValue } from 'ms';
 import type { Response } from 'express';
+import { parseTrustProxy } from './utils/trust-proxy.utils';
 
 const NO_CACHE_STATIC_FILES = new Set(['index.html', 'sw.js', 'manifest.webmanifest']);
 
@@ -48,6 +49,12 @@ const NO_CACHE_STATIC_FILES = new Set(['index.html', 'sw.js', 'manifest.webmanif
         BCRYPT_ROUNDS: Joi.number().integer().min(4).max(31).default(12),
         OPENEXCHANGERATES_API_KEY: Joi.string().required(),
         ICS_FETCH_ALLOW_PRIVATE_NETWORKS: Joi.boolean().default(false),
+        TRUSTED_PROXIES: Joi.string()
+          .default('loopback')
+          .custom((value: string) => {
+            parseTrustProxy(value);
+            return value;
+          }),
       }),
       isGlobal: true,
     }),

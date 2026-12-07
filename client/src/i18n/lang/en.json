@@ -25,7 +25,9 @@
         "register": "Sign Up"
       },
       "errors": {
-        "invalidCredentials": "Invalid username or password"
+        "invalidCredentials": "Invalid username or password",
+        "accountLocked": "Too many failed attempts.",
+        "lockedCountdown": "Too many failed attempts. Try again in {{time}}."
       }
     },
     "register": {

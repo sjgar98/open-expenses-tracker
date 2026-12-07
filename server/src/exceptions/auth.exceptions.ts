@@ -23,3 +23,16 @@ export class InvalidCurrentPasswordException extends HttpException {
     super('settings.errors.invalidCurrentPassword', HttpStatus.BAD_REQUEST);
   }
 }
+
+export class AccountLockedException extends HttpException {
+  constructor(retryAfterSeconds: number) {
+    super(
+      {
+        statusCode: HttpStatus.TOO_MANY_REQUESTS,
+        message: 'login.errors.accountLocked',
+        retryAfter: retryAfterSeconds,
+      },
+      HttpStatus.TOO_MANY_REQUESTS
+    );
+  }
+}
