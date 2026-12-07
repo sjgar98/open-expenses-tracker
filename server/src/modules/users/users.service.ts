@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { hash } from 'bcrypt';
+import { ConfigService } from '@nestjs/config';
+import { compare, getRounds, hash } from 'bcrypt';
 import { UserSettings } from 'src/entities/user-settings.entity';
 import { User } from 'src/entities/user.entity';
-import { UserEmailTakenException, UserNameTakenException } from 'src/exceptions/auth.exceptions';
+import { InvalidCurrentPasswordException, UserEmailTakenException, UserNameTakenException, } from 'src/exceptions/auth.exceptions';
 import { NewUserBody } from 'src/types/users';
 import { Repository } from 'typeorm';
 
@@ -12,9 +13,12 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private readonly userRepository: Repository<User>,
-    @InjectRepository(UserSettings)
-    private readonly userSettingsRepository: Repository<UserSettings>
+    private readonly configService: ConfigService
   ) {}
+
+  private get bcryptRounds(): number {
+    return this.configService.get<number>('BCRYPT_ROUNDS')!;
+  }
 
   async findUserByUsername(username: string): Promise<User | null> {
     return this.userRepository.findOne({ where: { username } });
@@ -38,11 +42,25 @@ export class UsersService {
     const isFirstUser = (await this.userRepository.count()) === 0;
     const newUser = this.userRepository.create({
       username: newUserBody.username,
-      passwordHash: await hash(newUserBody.password, 16),
+      passwordHash: await hash(newUserBody.password, this.bcryptRounds),
       email: newUserBody.email,
       isAdmin: isFirstUser || newUserBody.isAdmin,
       settings: new UserSettings(),
     });
     return this.userRepository.save(newUser);
+  }
+
+  async rehashPasswordIfOutdated(user: User, password: string): Promise<void> {
+    if (getRounds(user.passwordHash) === this.bcryptRounds) return;
+    user.passwordHash = await hash(password, this.bcryptRounds);
+    await this.userRepository.save(user);
+  }
+
+  async changePassword(uuid: string, currentPassword: string, newPassword: string): Promise<void> {
+    const user = await this.userRepository.findOneOrFail({ where: { uuid } });
+    const matches = await compare(currentPassword, user.passwordHash);
+    if (!matches) throw new InvalidCurrentPasswordException();
+    user.passwordHash = await hash(newPassword, this.bcryptRounds);
+    await this.userRepository.save(user);
   }
 }

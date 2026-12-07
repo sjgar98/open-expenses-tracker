@@ -43,6 +43,14 @@
         "passwordMismatch": "Passwords do not match",
         "emailInvalid": "Email must be a valid email address",
         "emailTaken": "Email address is already in use"
+      },
+      "requirements": {
+        "minLength": "At least 8 characters",
+        "lowercase": "At least one lowercase letter",
+        "uppercase": "At least one uppercase letter",
+        "number": "At least one number",
+        "symbol": "At least one special character",
+        "match": "Passwords match"
       }
     },
     "home": {
@@ -676,7 +684,14 @@
     },
     "settings": {
       "title": "User Settings",
+      "sections": {
+        "password": "Change Password",
+        "preferences": "Preferences"
+      },
       "controls": {
+        "currentPassword": "Current Password",
+        "newPassword": "New Password",
+        "repeatPassword": "Repeat Password",
         "displayCurrency": "Display Currency",
         "showDeletedOptions": "Show deleted options"
       },
@@ -685,7 +700,12 @@
         "syncScheduledEvents": "Sync scheduled events"
       },
       "messages": {
-        "synced": "Sync complete: #EXPENSES# expenses and #INCOMES# incomes created."
+        "synced": "Sync complete: #EXPENSES# expenses and #INCOMES# incomes created.",
+        "passwordChanged": "Password changed successfully"
+      },
+      "errors": {
+        "passwordFieldsRequired": "All password fields are required to change the password",
+        "invalidCurrentPassword": "Current password is incorrect"
       }
     },
     "status": {

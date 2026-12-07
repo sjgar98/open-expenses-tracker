@@ -11,6 +11,7 @@ import Layout from '../../components/Layout/Layout';
 import { useForm } from '@mantine/form';
 import { Box, Button, Paper, PasswordInput, TextInput, Title } from '@mantine/core';
 import { IconArrowBack, IconUserPlus } from '@tabler/icons-react';
+import PasswordRequirements from '../../components/PasswordRequirements/PasswordRequirements';
 
 export default function SignUp() {
   const { t } = useTranslation();
@@ -18,6 +19,7 @@ export default function SignUp() {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [passwords, setPasswords] = useState({ password: '', repeatPassword: '' });
 
   const { onSubmit, key, getInputProps } = useForm<SignUpDto>({
     mode: 'uncontrolled',
@@ -27,6 +29,7 @@ export default function SignUp() {
       repeatPassword: '',
       email: '',
     },
+    onValuesChange: ({ password, repeatPassword }) => setPasswords({ password, repeatPassword }),
   });
 
   function handleSubmit(data: SignUpDto) {
@@ -84,6 +87,7 @@ export default function SignUp() {
                   required
                   disabled={isSubmitting}
                 />
+                <PasswordRequirements password={passwords.password} repeatPassword={passwords.repeatPassword} />
                 <TextInput
                   key={key('email')}
                   {...getInputProps('email')}

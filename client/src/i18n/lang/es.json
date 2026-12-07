@@ -43,6 +43,14 @@
         "passwordMismatch": "Las contraseñas no coinciden",
         "emailInvalid": "El correo electrónico debe ser una dirección de correo válida",
         "emailTaken": "La dirección de correo electrónico ya está en uso"
+      },
+      "requirements": {
+        "minLength": "Al menos 8 caracteres",
+        "lowercase": "Al menos una letra minúscula",
+        "uppercase": "Al menos una letra mayúscula",
+        "number": "Al menos un número",
+        "symbol": "Al menos un carácter especial",
+        "match": "Las contraseñas coinciden"
       }
     },
     "home": {
@@ -676,7 +684,14 @@
     },
     "settings": {
       "title": "Configuración del Usuario",
+      "sections": {
+        "password": "Cambiar Contraseña",
+        "preferences": "Preferencias"
+      },
       "controls": {
+        "currentPassword": "Contraseña Actual",
+        "newPassword": "Nueva Contraseña",
+        "repeatPassword": "Repetir Contraseña",
         "displayCurrency": "Moneda de Visualización",
         "showDeletedOptions": "Mostrar opciones eliminadas"
       },
@@ -685,7 +700,12 @@
         "syncScheduledEvents": "Sincronizar eventos programados"
       },
       "messages": {
-        "synced": "Sincronización completa: #EXPENSES# gastos y #INCOMES# ingresos creados."
+        "synced": "Sincronización completa: #EXPENSES# gastos y #INCOMES# ingresos creados.",
+        "passwordChanged": "Contraseña cambiada correctamente"
+      },
+      "errors": {
+        "passwordFieldsRequired": "Todos los campos de contraseña son obligatorios para cambiarla",
+        "invalidCurrentPassword": "La contraseña actual es incorrecta"
       }
     },
     "status": {

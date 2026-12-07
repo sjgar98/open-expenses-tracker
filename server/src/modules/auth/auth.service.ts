@@ -47,6 +47,7 @@ export class AuthService {
       if (!matches) {
         throw new InvalidCredentialsException();
       }
+      await this.usersService.rehashPasswordIfOutdated(user, pass);
       const { passwordHash, ...result } = user;
       return result;
     } else {

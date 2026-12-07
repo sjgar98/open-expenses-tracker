@@ -45,6 +45,7 @@ const NO_CACHE_STATIC_FILES = new Set(['index.html', 'sw.js', 'manifest.webmanif
         DB_MIGRATIONS_RUN: Joi.boolean().default(true),
         JWT_SECRET: Joi.string().required(),
         JWT_DURATION: Joi.string().default('12h'),
+        BCRYPT_ROUNDS: Joi.number().integer().min(4).max(31).default(12),
         OPENEXCHANGERATES_API_KEY: Joi.string().required(),
         ICS_FETCH_ALLOW_PRIVATE_NETWORKS: Joi.boolean().default(false),
       }),

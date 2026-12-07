@@ -1,6 +1,9 @@
 export interface UserSettingsDto {
   displayCurrency: string;
   showDeletedOptions: boolean;
+  currentPassword?: string;
+  newPassword?: string;
+  repeatPassword?: string;
 }
 
 export interface UserSettings {
