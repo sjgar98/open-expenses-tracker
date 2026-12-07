@@ -3,11 +3,12 @@ import { MOBILE_MEDIA_QUERY } from '../../../constants/media-query';
 import { useState } from 'react';
 import { DateTime } from 'luxon';
 import { ApiService } from '../../../services/api/api.service';
-import { Center, Paper, SegmentedControl, Stack, Title } from '@mantine/core';
-import { PieChart } from '@mantine/charts';
+import { Center, Paper, Stack, Title } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import type { WidgetProps } from '../../../model/widget';
 import { useTranslation } from 'react-i18next';
+import MonthFilter from '../../../components/MonthFilter/MonthFilter';
+import WidgetPieChart from './WidgetPieChart';
 import OfflineUnavailable from '../../../components/OfflineUnavailable/OfflineUnavailable';
 import { isUnavailableOffline, OFFLINE_LOCAL_META } from '../../../utils/offline.utils';
 
@@ -28,18 +29,9 @@ export default function WidgetIncomeByAccount({ height, width }: WidgetProps) {
   });
   const unavailableOffline = isUnavailableOffline({ data: incomeByAccount, fetchStatus, isPlaceholderData });
 
-  const filterOptions = Array(isMobile ? 4 : 8)
-    .fill(null)
-    .map((_, i, arr) => {
-      const filterDate = DateTime.now()
-        .startOf('month')
-        .minus({ months: arr.length - 1 - i });
-      return { label: filterDate.toFormat('MMM'), value: filterDate.toISO() };
-    });
-
-  function handleFilterChange(value: string) {
-    setRangeStart(DateTime.fromISO(value).startOf('month'));
-    setRangeEnd(DateTime.fromISO(value).endOf('month'));
+  function handleFilterChange(month: DateTime) {
+    setRangeStart(month.startOf('month'));
+    setRangeEnd(month.endOf('month'));
   }
 
   return (
@@ -52,28 +44,10 @@ export default function WidgetIncomeByAccount({ height, width }: WidgetProps) {
           <OfflineUnavailable compact />
         ) : (
           <Center className="flex-grow-1">
-            <PieChart
-              h="100%"
-              w="100%"
-              style={{ zIndex: 10 }}
-              data={incomeByAccount!.data}
-              withTooltip
-              tooltipProps={{ wrapperStyle: { width: 'max-content' } }}
-              valueFormatter={(value) => `${incomeByAccount!.displayCurrency} ${value.toFixed(2)}`}
-              withLabels
-              withLabelsLine
-              labelsPosition="outside"
-              labelsType="percent"
-            />
+            <WidgetPieChart data={incomeByAccount!.data} displayCurrency={incomeByAccount!.displayCurrency} />
           </Center>
         )}
-        <Center>
-          <SegmentedControl
-            defaultValue={filterOptions[filterOptions.length - 1].value}
-            onChange={(value) => handleFilterChange(value)}
-            data={filterOptions}
-          />
-        </Center>
+        <MonthFilter onChange={handleFilterChange} />
       </Stack>
     </Paper>
   );

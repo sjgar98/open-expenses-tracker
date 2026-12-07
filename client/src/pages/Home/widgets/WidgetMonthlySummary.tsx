@@ -57,7 +57,7 @@ export default function WidgetMonthlySummary({ height, width }: WidgetProps) {
                 },
               ]}
               barProps={{ stackId: 'a' }}
-              maxBarWidth={10}
+              composedChartProps={{ barCategoryGap: '30%' }}
               curveType="linear"
               withYAxis={false}
               gridAxis="y"

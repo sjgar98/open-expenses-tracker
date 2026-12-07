@@ -60,6 +60,7 @@
     "home": {
       "title": "Inicio",
       "widgets": {
+        "noData": "Sin datos",
         "monthlySummary": {
           "title": "Resumen Mensual",
           "income": "Ingresos",

@@ -60,6 +60,7 @@
     "home": {
       "title": "Home",
       "widgets": {
+        "noData": "No data",
         "monthlySummary": {
           "title": "Monthly Summary",
           "income": "Income",
