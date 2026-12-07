@@ -343,7 +343,8 @@
         "currencyCreated": "Currency created successfully",
         "currencyUpdated": "Currency updated successfully",
         "currencyDeleted": "Currency deleted successfully",
-        "currenciesSeeded": "#QTY# currencies created successfully"
+        "currenciesSeeded_one": "{{count}} currency created successfully",
+        "currenciesSeeded_other": "{{count}} currencies created successfully"
       },
       "errors": {
         "currencyNotFound": "Currency not found",
@@ -362,7 +363,8 @@
         }
       },
       "messages": {
-        "exchangeRatesUpdated": "#QTY# exchange rates updated successfully"
+        "exchangeRatesUpdated_one": "{{count}} exchange rate updated successfully",
+        "exchangeRatesUpdated_other": "{{count}} exchange rates updated successfully"
       }
     },
     "historicExchangeRates": {
@@ -702,7 +704,11 @@
         "syncScheduledEvents": "Sync scheduled events"
       },
       "messages": {
-        "synced": "Sync complete: #EXPENSES# expenses and #INCOMES# incomes created.",
+        "synced": "Sync complete: {{expenses}} and {{incomes}} created.",
+        "syncedExpenses_one": "{{count}} expense",
+        "syncedExpenses_other": "{{count}} expenses",
+        "syncedIncomes_one": "{{count}} income",
+        "syncedIncomes_other": "{{count}} incomes",
         "passwordChanged": "Password changed successfully"
       },
       "errors": {

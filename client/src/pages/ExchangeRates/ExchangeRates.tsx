@@ -45,10 +45,9 @@ export default function ExchangeRates() {
       ApiService.seedExchangeRates()
         .then((updatedExchangeRates) => {
           setIsSubmitting(false);
-          enqueueSnackbar(
-            t('exchangeRates.messages.exchangeRatesUpdated').replace('#QTY#', String(updatedExchangeRates)),
-            { variant: 'success' }
-          );
+          enqueueSnackbar(t('exchangeRates.messages.exchangeRatesUpdated', { count: updatedExchangeRates }), {
+            variant: 'success',
+          });
           refetchExchangeRates();
         })
         .catch((error) => {

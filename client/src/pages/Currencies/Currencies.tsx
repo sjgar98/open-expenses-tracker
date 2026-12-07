@@ -80,7 +80,7 @@ export default function Currencies() {
         .then((seededCurrencies) => {
           setIsSubmitting(false);
           refetchCurrencies();
-          enqueueSnackbar(t('currencies.messages.currenciesSeeded').replace('#QTY#', String(seededCurrencies)), {
+          enqueueSnackbar(t('currencies.messages.currenciesSeeded', { count: seededCurrencies }), {
             variant: 'success',
           });
         })

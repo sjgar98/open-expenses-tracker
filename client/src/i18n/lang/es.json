@@ -343,7 +343,9 @@
         "currencyCreated": "Moneda creada correctamente",
         "currencyUpdated": "Moneda actualizada correctamente",
         "currencyDeleted": "Moneda eliminada correctamente",
-        "currenciesSeeded": "#QTY# monedas creadas correctamente"
+        "currenciesSeeded_one": "{{count}} moneda creada correctamente",
+        "currenciesSeeded_many": "{{count}} monedas creadas correctamente",
+        "currenciesSeeded_other": "{{count}} monedas creadas correctamente"
       },
       "errors": {
         "currencyNotFound": "Moneda no encontrada",
@@ -362,7 +364,9 @@
         }
       },
       "messages": {
-        "exchangeRatesUpdated": "#QTY# tipos de cambio actualizados correctamente"
+        "exchangeRatesUpdated_one": "{{count}} tipo de cambio actualizado correctamente",
+        "exchangeRatesUpdated_many": "{{count}} tipos de cambio actualizados correctamente",
+        "exchangeRatesUpdated_other": "{{count}} tipos de cambio actualizados correctamente"
       }
     },
     "historicExchangeRates": {
@@ -702,7 +706,13 @@
         "syncScheduledEvents": "Sincronizar eventos programados"
       },
       "messages": {
-        "synced": "Sincronización completa: #EXPENSES# gastos y #INCOMES# ingresos creados.",
+        "synced": "Sincronización completa: {{expenses}} y {{incomes}} creados.",
+        "syncedExpenses_one": "{{count}} gasto",
+        "syncedExpenses_many": "{{count}} gastos",
+        "syncedExpenses_other": "{{count}} gastos",
+        "syncedIncomes_one": "{{count}} ingreso",
+        "syncedIncomes_many": "{{count}} ingresos",
+        "syncedIncomes_other": "{{count}} ingresos",
         "passwordChanged": "Contraseña cambiada correctamente"
       },
       "errors": {

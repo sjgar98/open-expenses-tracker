@@ -99,10 +99,13 @@ export default function Settings() {
       ApiService.syncScheduledEvents()
         .then((result) => {
           enqueueSnackbar(
-            t('settings.messages.synced')
-              .replace('#EXPENSES#', String(result.expenses))
-              .replace('#INCOMES#', String(result.incomes)),
-            { variant: 'success' }
+            t('settings.messages.synced', {
+              expenses: t('settings.messages.syncedExpenses', { count: result.expenses }),
+              incomes: t('settings.messages.syncedIncomes', { count: result.incomes }),
+            }),
+            {
+              variant: 'success',
+            }
           );
           queryClient.invalidateQueries();
         })
