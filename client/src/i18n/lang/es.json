@@ -85,7 +85,7 @@
           "title": "Próximas Fechas de Vencimiento",
           "closingDate": "Cierre",
           "dueDate": "Vencimiento",
-          "estimated": "(estimada)"
+          "manual": "(manual)"
         },
         "upcomingExpenses": {
           "title": "Próximos Gastos"
@@ -483,10 +483,7 @@
         "dueOptional": "Fecha de vencimiento (opcional)",
         "add": "Agregar",
         "remove": "Quitar fechas del estado de cuenta",
-        "sources": {
-          "manual": "Estado de cuenta",
-          "estimated": "Estimada"
-        }
+        "manual": "Manual"
       }
     },
     "holidayCalendars": {

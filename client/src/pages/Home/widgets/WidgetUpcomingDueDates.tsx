@@ -14,7 +14,7 @@ import { isUnavailableOffline, OFFLINE_LOCAL_META } from '../../../utils/offline
 
 function formatDate(isoDate: string, source: CycleSource, t: TFunction): string {
   const formatted = DateTime.fromISO(isoDate).toLocaleString();
-  return source === 'estimated' ? `${formatted} ${t('home.widgets.upcomingDueDates.estimated')}` : formatted;
+  return source === 'manual' ? `${formatted} ${t('home.widgets.upcomingDueDates.manual')}` : formatted;
 }
 
 export default function WidgetUpcomingDueDates({ height, width }: WidgetProps) {

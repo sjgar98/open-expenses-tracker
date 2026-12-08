@@ -18,11 +18,12 @@ interface StatementDatesProps {
   paymentMethodUuid: string;
 }
 
-function SourceBadge({ source }: { source: CycleSource }) {
+function ManualBadge({ source }: { source: CycleSource }) {
   const { t } = useTranslation();
+  if (source !== 'manual') return null;
   return (
-    <Badge size="xs" variant="light" color={source === 'manual' ? 'green' : 'gray'}>
-      {t(`paymentMethods.statements.sources.${source}`)}
+    <Badge size="xs" variant="light" color="green">
+      {t('paymentMethods.statements.manual')}
     </Badge>
   );
 }
@@ -99,14 +100,14 @@ export default function StatementDates({ paymentMethodUuid }: StatementDatesProp
                 <Table.Td>
                   <Group gap="xs">
                     {formatIsoDate(cycle.closingDate, i18n.language)}
-                    <SourceBadge source={cycle.closingSource} />
+                    <ManualBadge source={cycle.closingSource} />
                   </Group>
                 </Table.Td>
                 <Table.Td>
                   {cycle.dueDate && (
                     <Group gap="xs">
                       {formatIsoDate(cycle.dueDate, i18n.language)}
-                      <SourceBadge source={cycle.dueSource} />
+                      <ManualBadge source={cycle.dueSource} />
                     </Group>
                   )}
                 </Table.Td>
