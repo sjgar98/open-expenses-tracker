@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { ProtectedAuthGuard } from '../auth/guards/protected.guard';
 import { AccountsService } from './accounts.service';
 import { LoggedUser, User } from 'src/entities/user.entity';
+import { CurrentUser } from 'src/decorators/current-user.decorator';
 import { AccountDto } from 'src/dto/accounts.dto';
 import { Account } from 'src/entities/account.entity';
 
@@ -11,42 +12,39 @@ export class AccountsController {
   constructor(private readonly accountsService: AccountsService) {}
 
   @Get()
-  async getUserAccounts(@Request() req): Promise<Account[]> {
-    const user: LoggedUser = req.user;
+  async getUserAccounts(@CurrentUser() user: LoggedUser): Promise<Account[]> {
     return this.accountsService.getUserAccounts(user);
   }
 
   @Get(':accountUuid')
-  async getUserAccountByUuid(@Request() req, @Param('accountUuid') accountUuid: string): Promise<Account> {
-    const user: LoggedUser = req.user;
+  async getUserAccountByUuid(
+    @CurrentUser() user: LoggedUser,
+    @Param('accountUuid') accountUuid: string
+  ): Promise<Account> {
     return this.accountsService.getUserAccountByUuid(user, accountUuid);
   }
 
   @Post()
-  async createUserAccount(@Request() req, @Body() accountDto: AccountDto): Promise<Account> {
-    const user: LoggedUser = req.user;
+  async createUserAccount(@CurrentUser() user: LoggedUser, @Body() accountDto: AccountDto): Promise<Account> {
     return this.accountsService.createUserAccount(user, accountDto);
   }
 
   @Put(':accountUuid')
   async updateUserAccount(
-    @Request() req,
+    @CurrentUser() user: LoggedUser,
     @Param('accountUuid') accountUuid: string,
     @Body() accountDto: AccountDto
   ): Promise<Account> {
-    const user: LoggedUser = req.user;
     return this.accountsService.updateUserAccount(user, accountUuid, accountDto);
   }
 
   @Delete(':accountUuid')
-  async deleteUserAccount(@Request() req, @Param('accountUuid') accountUuid: string): Promise<void> {
-    const user: LoggedUser = req.user;
+  async deleteUserAccount(@CurrentUser() user: LoggedUser, @Param('accountUuid') accountUuid: string): Promise<void> {
     return this.accountsService.deleteUserAccount(user, accountUuid);
   }
 
   @Patch(':accountUuid/restore')
-  async restoreUserAccount(@Request() req, @Param('accountUuid') accountUuid: string): Promise<void> {
-    const user: LoggedUser = req.user;
+  async restoreUserAccount(@CurrentUser() user: LoggedUser, @Param('accountUuid') accountUuid: string): Promise<void> {
     return this.accountsService.restoreUserAccount(user, accountUuid);
   }
 }

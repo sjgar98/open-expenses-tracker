@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
 import { HolidayCalendarDto, IcsFetchDto, IcsParseDto } from 'src/dto/holiday-calendars.dto';
 import { HolidayCalendar } from 'src/entities/holiday-calendar.entity';
 import { LoggedUser } from 'src/entities/user.entity';
+import { CurrentUser } from 'src/decorators/current-user.decorator';
 import { ParsedHoliday } from 'src/utils/ics.parser';
 import { ProtectedAuthGuard } from '../auth/guards/protected.guard';
 import { HolidayCalendarsService } from './holiday-calendars.service';
@@ -12,8 +13,7 @@ export class HolidayCalendarsController {
   constructor(private readonly holidayCalendarsService: HolidayCalendarsService) {}
 
   @Get()
-  async getUserHolidayCalendars(@Request() req): Promise<HolidayCalendar[]> {
-    const user: LoggedUser = req.user;
+  async getUserHolidayCalendars(@CurrentUser() user: LoggedUser): Promise<HolidayCalendar[]> {
     return this.holidayCalendarsService.getUserHolidayCalendars(user);
   }
 
@@ -29,38 +29,42 @@ export class HolidayCalendarsController {
 
   @Get(':calendarUuid')
   async getUserHolidayCalendarByUuid(
-    @Request() req,
+    @CurrentUser() user: LoggedUser,
     @Param('calendarUuid') calendarUuid: string
   ): Promise<HolidayCalendar> {
-    const user: LoggedUser = req.user;
     return this.holidayCalendarsService.getUserHolidayCalendarByUuid(user, calendarUuid);
   }
 
   @Post()
-  async createUserHolidayCalendar(@Request() req, @Body() calendarDto: HolidayCalendarDto): Promise<HolidayCalendar> {
-    const user: LoggedUser = req.user;
+  async createUserHolidayCalendar(
+    @CurrentUser() user: LoggedUser,
+    @Body() calendarDto: HolidayCalendarDto
+  ): Promise<HolidayCalendar> {
     return this.holidayCalendarsService.createUserHolidayCalendar(user, calendarDto);
   }
 
   @Put(':calendarUuid')
   async updateUserHolidayCalendar(
-    @Request() req,
+    @CurrentUser() user: LoggedUser,
     @Param('calendarUuid') calendarUuid: string,
     @Body() calendarDto: HolidayCalendarDto
   ): Promise<HolidayCalendar> {
-    const user: LoggedUser = req.user;
     return this.holidayCalendarsService.updateUserHolidayCalendar(user, calendarUuid, calendarDto);
   }
 
   @Delete(':calendarUuid')
-  async deleteUserHolidayCalendar(@Request() req, @Param('calendarUuid') calendarUuid: string): Promise<void> {
-    const user: LoggedUser = req.user;
+  async deleteUserHolidayCalendar(
+    @CurrentUser() user: LoggedUser,
+    @Param('calendarUuid') calendarUuid: string
+  ): Promise<void> {
     return this.holidayCalendarsService.deleteUserHolidayCalendar(user, calendarUuid);
   }
 
   @Patch(':calendarUuid/restore')
-  async restoreUserHolidayCalendar(@Request() req, @Param('calendarUuid') calendarUuid: string): Promise<void> {
-    const user: LoggedUser = req.user;
+  async restoreUserHolidayCalendar(
+    @CurrentUser() user: LoggedUser,
+    @Param('calendarUuid') calendarUuid: string
+  ): Promise<void> {
     return this.holidayCalendarsService.restoreUserHolidayCalendar(user, calendarUuid);
   }
 }

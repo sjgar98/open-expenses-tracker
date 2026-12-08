@@ -1,10 +1,11 @@
-import { Body, Controller, Post, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Post, UseGuards } from '@nestjs/common';
 import { LocalAuthGuard } from './guards/local.guard';
 import { AuthService } from './auth.service';
 import { SignInDto, SignUpDto } from 'src/dto/auth.dto';
 import { ProtectedAuthGuard } from './guards/protected.guard';
 import { AdminGuard } from './guards/admin.guard';
 import { LoggedUser } from 'src/entities/user.entity';
+import { CurrentUser } from 'src/decorators/current-user.decorator';
 import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
@@ -14,8 +15,7 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Throttle({ default: { limit: 20, ttl: 300000 } })
   @Post('login')
-  async login(@Request() req, @Body() body: SignInDto) {
-    const user: LoggedUser = req.user;
+  async login(@CurrentUser() user: LoggedUser, @Body() body: SignInDto) {
     return this.authService.login(user);
   }
 
@@ -27,8 +27,7 @@ export class AuthController {
 
   @Post('request-api-key')
   @UseGuards(ProtectedAuthGuard, AdminGuard)
-  async requestApiKey(@Request() req) {
-    const user: LoggedUser = req.user;
+  async requestApiKey(@CurrentUser() user: LoggedUser) {
     return this.authService.requestApiKey(user);
   }
 }
