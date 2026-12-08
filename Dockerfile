@@ -5,6 +5,8 @@ RUN npm i -g bun
 COPY ./client/package*.json ./
 RUN bun ci
 COPY ./client .
+ARG APP_VERSION
+ARG APP_REPO_URL
 RUN bun run build
 
 FROM node:24-alpine

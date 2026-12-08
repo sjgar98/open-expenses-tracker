@@ -2,7 +2,6 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import path from 'path';
-import packageJson from './package.json' with { type: 'json' };
 
 const apiProxy = {
   '/api': {
@@ -42,7 +41,8 @@ export default defineConfig({
     }),
   ],
   define: {
-    __APP_VERSION__: JSON.stringify(packageJson.version),
+    __APP_VERSION__: JSON.stringify(process.env.APP_VERSION || 'v0.0.0'),
+    __APP_REPO_URL__: JSON.stringify(process.env.APP_REPO_URL || ''),
   },
   resolve: {
     alias: {

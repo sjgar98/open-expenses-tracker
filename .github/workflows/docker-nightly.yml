@@ -23,10 +23,16 @@ jobs:
     - name: Resolve image name
       id: image
       run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+    - name: Resolve app version
+      id: version
+      run: echo "label=nightly-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
     - name: Build Docker Image and publish to GHCR
       uses: docker/build-push-action@v7
       with:
         push: true
+        build-args: |
+          APP_VERSION=${{ steps.version.outputs.label }}
+          APP_REPO_URL=${{ github.server_url }}/${{ github.repository }}
         tags: ${{ steps.image.outputs.name }}:nightly
         cache-from: type=gha
         cache-to: type=gha,mode=max

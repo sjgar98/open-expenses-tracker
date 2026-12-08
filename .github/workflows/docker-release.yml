@@ -39,6 +39,9 @@ jobs:
         push: true
         pull: true
         no-cache: ${{ github.event_name == 'workflow_dispatch' }}
+        build-args: |
+          APP_VERSION=${{ steps.release.outputs.tag }}
+          APP_REPO_URL=${{ github.server_url }}/${{ github.repository }}
         tags: |
           ${{ steps.image.outputs.name }}:${{ steps.release.outputs.tag }}
           ${{ steps.image.outputs.name }}:latest

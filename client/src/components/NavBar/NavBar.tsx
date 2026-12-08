@@ -12,6 +12,7 @@ import AppLogo from '../AppLogo/AppLogo';
 import NavbarLink from '../NavbarLink/NavbarLink';
 import NavGroup from '../NavGroup/NavGroup';
 import AccountMenu from '../AccountMenu/AccountMenu';
+import VersionLabel from '../VersionLabel/VersionLabel';
 
 interface NavBarProps {
   navigationSections: NavigationSection[];
@@ -104,6 +105,7 @@ export default function NavBar({ navigationSections, onLogout }: NavBarProps) {
             <LangMenu />
           </>
         )}
+        <VersionLabel />
       </Stack>
     </nav>
   );
