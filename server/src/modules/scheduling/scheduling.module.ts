@@ -8,13 +8,16 @@ import { Income } from 'src/entities/income.entity';
 import { RecurringIncome } from 'src/entities/recurring-income.entity';
 import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { PaymentMethodsModule } from '../payment-methods/payment-methods.module';
+import { HolidayLookupModule } from '../holiday-calendars/holiday-lookup.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Expense, RecurringExpense, Income, RecurringIncome, PaymentMethod]),
     PaymentMethodsModule,
+    HolidayLookupModule,
   ],
   controllers: [SchedulingController],
   providers: [SchedulingService],
+  exports: [SchedulingService],
 })
 export class SchedulingModule {}

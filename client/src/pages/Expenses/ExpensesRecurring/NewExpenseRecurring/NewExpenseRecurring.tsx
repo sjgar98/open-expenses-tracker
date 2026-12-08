@@ -7,17 +7,18 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ApiService } from '../../../../services/api/api.service';
 import { parseError } from '../../../../utils/error-parser.utils';
-import { Box, Button, MultiSelect, NumberInput, Select, Switch, Textarea, TextInput, Title } from '@mantine/core';
+import { Box, Button, MultiSelect, NumberInput, Select, Switch, TextInput, Title } from '@mantine/core';
 import { IconArrowBack, IconDeviceFloppy, IconRestore } from '@tabler/icons-react';
 import MaterialIcon from '../../../../components/MaterialIcon/MaterialIcon';
-import RRuleGenerator from '../../../../components/RRuleGenerator/RRuleGenerator';
+import RecurrenceRuleFields from '../../../../components/RecurrenceRuleFields/RecurrenceRuleFields';
+import { DEFAULT_RECURRENCE_RULE_DRAFT, toRecurrenceRule, validateRecurrenceRule, } from '../../../../utils/recurrence-rule.utils';
 
 export default function NewExpenseRecurring() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const { onSubmit, key, getInputProps, reset } = useForm<RecurringExpenseForm>({
-    mode: 'uncontrolled',
+  const form = useForm<RecurringExpenseForm>({
+    mode: 'controlled',
     initialValues: {
       description: '',
       amount: '0',
@@ -26,9 +27,12 @@ export default function NewExpenseRecurring() {
       category: '',
       status: true,
       taxes: [],
-      recurrenceRule: '',
+      recurrenceRule: DEFAULT_RECURRENCE_RULE_DRAFT,
+      holidayCalendar: null,
     },
+    validate: (values) => validateRecurrenceRule(values.recurrenceRule, t('paymentMethods.rules.required')),
   });
+  const { onSubmit, key, getInputProps, reset } = form;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { data: currencies } = useQuery({ queryKey: ['currencies'], queryFn: () => ApiService.getCurrencies() });
   const { data: paymentMethods } = useQuery({
@@ -51,7 +55,8 @@ export default function NewExpenseRecurring() {
         category: data.category,
         status: data.status,
         taxes: data.taxes,
-        recurrenceRule: data.recurrenceRule,
+        recurrenceRule: toRecurrenceRule(data.recurrenceRule),
+        holidayCalendar: data.holidayCalendar,
       };
       setIsSubmitting(true);
       ApiService.createUserExpenseRecurring(recurringExpenseDto)
@@ -218,15 +223,11 @@ export default function NewExpenseRecurring() {
                 label={t('expenses.recurring.new.controls.status')}
                 disabled={isSubmitting}
               />
-              <Textarea
-                key={key('recurrenceRule')}
-                {...getInputProps('recurrenceRule')}
-                label={t('expenses.recurring.new.controls.recurrenceRule')}
+              <RecurrenceRuleFields
+                form={form}
+                title={t('expenses.recurring.new.controls.recurrenceRule')}
                 disabled={isSubmitting}
-                required
-                maxRows={2}
               />
-              <RRuleGenerator />
               <div className="d-flex justify-content-end gap-3 mt-5">
                 <div className="d-flex gap-3">
                   <Button variant="outline" color="blue" onClick={reset} disabled={isSubmitting}>

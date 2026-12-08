@@ -6,6 +6,8 @@ import { Account } from './account.entity';
 import { User } from './user.entity';
 import { ColumnNumericTransformer } from 'src/transformers/numeric.transformer';
 import { IncomeSource } from './income-source.entity';
+import { HolidayCalendar } from './holiday-calendar.entity';
+import type { RecurrenceRule } from 'src/utils/recurrence.engine';
 
 @Entity()
 export class RecurringIncome {
@@ -33,8 +35,11 @@ export class RecurringIncome {
   @Column({ type: 'boolean', default: true })
   status: boolean;
 
-  @Column({ type: 'text' })
-  recurrenceRule: string;
+  @Column({ type: 'json' })
+  recurrenceRule: RecurrenceRule;
+
+  @ManyToOne(() => HolidayCalendar, { nullable: true })
+  holidayCalendar: HolidayCalendar | null;
 
   @Column({ type: 'datetime', nullable: true })
   nextOccurrence: Date | null;

@@ -119,12 +119,12 @@ export function weekdayOfMonth(year: number, month: number, rule: WeekdayFromAnc
   }
 }
 
-function parseRRule(rrule: string, fallbackStart: string) {
+export function parseRRule(rrule: string, fallbackStart: string) {
   const hasStart = /DTSTART/i.test(rrule);
   return rrulestr(rrule, hasStart ? {} : { dtstart: toDay(fallbackStart).toJSDate() });
 }
 
-function rruleDateToIso(date: Date): string {
+export function rruleDateToIso(date: Date): string {
   return toIso(DateTime.fromJSDate(date, { zone: 'utc' }));
 }
 
@@ -262,11 +262,11 @@ export function summarize(cycles: Cycle[], today: string): CycleSummary {
   };
 }
 
-function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+export function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === 'string' && (values as readonly string[]).includes(value);
 }
 
-function isIntInRange(value: unknown, min: number, max: number): value is number {
+export function isIntInRange(value: unknown, min: number, max: number): value is number {
   return Number.isInteger(value) && (value as number) >= min && (value as number) <= max;
 }
 
@@ -280,7 +280,7 @@ function isParsableRRule(value: unknown): value is string {
   }
 }
 
-function normalizeRRule(rule: Record<string, unknown>): RRuleRule | null {
+export function normalizeRRule(rule: Record<string, unknown>): RRuleRule | null {
   return isParsableRRule(rule.rrule) && isOneOf(ROLLS, rule.roll)
     ? { kind: 'rrule', rrule: rule.rrule, roll: rule.roll }
     : null;

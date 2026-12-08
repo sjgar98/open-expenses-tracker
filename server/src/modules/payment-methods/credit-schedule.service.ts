@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DateTime } from 'luxon';
 import { CreditCycle } from 'src/entities/credit-cycle.entity';
-import { HolidayDate } from 'src/entities/holiday-date.entity';
 import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { buildCycles, ClosingRule, Cycle, CycleOverride, CycleSummary, DueRule, summarize, } from 'src/utils/credit-cycle.engine';
 import { Repository } from 'typeorm';
+import { HolidayLookupService } from '../holiday-calendars/holiday-lookup.service';
 
 export interface CreditRules {
   closingRule: ClosingRule;
@@ -33,10 +33,9 @@ export class CreditScheduleService {
   constructor(
     @InjectRepository(PaymentMethod)
     private readonly paymentMethodRepository: Repository<PaymentMethod>,
-    @InjectRepository(HolidayDate)
-    private readonly holidayDateRepository: Repository<HolidayDate>,
     @InjectRepository(CreditCycle)
-    private readonly creditCycleRepository: Repository<CreditCycle>
+    private readonly creditCycleRepository: Repository<CreditCycle>,
+    private readonly holidayLookupService: HolidayLookupService
   ) {}
 
   rulesOf(paymentMethod: PaymentMethod): CreditRules | null {
@@ -54,7 +53,7 @@ export class CreditScheduleService {
     return buildCycles({
       closingRule: rules.closingRule,
       dueRule: rules.dueRule,
-      holidays: await this.getHolidays(rules.holidayCalendarUuid),
+      holidays: await this.holidayLookupService.getHolidays(rules.holidayCalendarUuid),
       overrides: await this.getOverrides(paymentMethod.uuid),
       from,
       to,
@@ -76,7 +75,7 @@ export class CreditScheduleService {
     const cycles = buildCycles({
       closingRule: rules.closingRule,
       dueRule: rules.dueRule,
-      holidays: await this.getHolidays(rules.holidayCalendarUuid),
+      holidays: await this.holidayLookupService.getHolidays(rules.holidayCalendarUuid),
       overrides: [],
       from: start,
       to: isoDate(DateTime.now().plus({ days: PREVIEW_WINDOW_DAYS })),
@@ -107,15 +106,6 @@ export class CreditScheduleService {
     for (const paymentMethod of paymentMethods) {
       await this.recompute(paymentMethod.uuid);
     }
-  }
-
-  private async getHolidays(holidayCalendarUuid: string | null): Promise<Set<string>> {
-    if (!holidayCalendarUuid) return new Set();
-    const dates = await this.holidayDateRepository.find({
-      where: { calendar: { uuid: holidayCalendarUuid } },
-      select: { date: true },
-    });
-    return new Set(dates.map((holidayDate) => holidayDate.date));
   }
 
   private async getOverrides(paymentMethodUuid: string): Promise<CycleOverride[]> {

@@ -2,14 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CreditCycleOverrideDto, CreditCyclesQueryDto, CreditRulesDto, PaymentMethodDto, } from 'src/dto/payment-methods.dto';
 import { CreditCycle } from 'src/entities/credit-cycle.entity';
-import { HolidayCalendar } from 'src/entities/holiday-calendar.entity';
 import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { LoggedUser } from 'src/entities/user.entity';
-import { HolidayCalendarNotFoundException } from 'src/exceptions/holiday-calendars.exceptions';
 import { CreditCycleNotFoundException, NotCreditPaymentMethodException, PaymentMethodNotFoundException, StatementDueBeforeClosingException, } from 'src/exceptions/payment-methods.exceptions';
 import { Cycle, normalizeClosingRule, normalizeDueRule } from 'src/utils/credit-cycle.engine';
 import { firstBy } from 'thenby';
 import { Repository } from 'typeorm';
+import { HolidayLookupService } from '../holiday-calendars/holiday-lookup.service';
 import { CreditScheduleService } from './credit-schedule.service';
 
 const PREVIEW_CYCLE_COUNT = 6;
@@ -19,11 +18,10 @@ export class PaymentMethodsService {
   constructor(
     @InjectRepository(PaymentMethod)
     private readonly paymentMethodRepository: Repository<PaymentMethod>,
-    @InjectRepository(HolidayCalendar)
-    private readonly holidayCalendarRepository: Repository<HolidayCalendar>,
     @InjectRepository(CreditCycle)
     private readonly creditCycleRepository: Repository<CreditCycle>,
-    private readonly creditScheduleService: CreditScheduleService
+    private readonly creditScheduleService: CreditScheduleService,
+    private readonly holidayLookupService: HolidayLookupService
   ) {}
 
   async getUserPaymentMethods(user: LoggedUser): Promise<PaymentMethod[]> {
@@ -112,7 +110,7 @@ export class PaymentMethodsService {
   }
 
   async previewCycles(user: LoggedUser, rulesDto: CreditRulesDto): Promise<Cycle[]> {
-    const holidayCalendar = await this.getUserHolidayCalendar(user, rulesDto.holidayCalendar);
+    const holidayCalendar = await this.holidayLookupService.getUserHolidayCalendar(user, rulesDto.holidayCalendar);
     return this.creditScheduleService.previewCycles(
       {
         closingRule: normalizeClosingRule(rulesDto.creditClosingDateRule)!,
@@ -158,24 +156,14 @@ export class PaymentMethodsService {
     if (!paymentMethodDto.credit) {
       return { creditClosingDateRule: null, creditDueDateRule: null, holidayCalendar: null };
     }
-    const holidayCalendar = await this.getUserHolidayCalendar(user, paymentMethodDto.holidayCalendar);
+    const holidayCalendar = await this.holidayLookupService.getUserHolidayCalendar(
+      user,
+      paymentMethodDto.holidayCalendar
+    );
     return {
       creditClosingDateRule: normalizeClosingRule(paymentMethodDto.creditClosingDateRule),
       creditDueDateRule: normalizeDueRule(paymentMethodDto.creditDueDateRule),
       holidayCalendar: holidayCalendar ? { uuid: holidayCalendar.uuid } : null,
     };
-  }
-
-  private async getUserHolidayCalendar(
-    user: LoggedUser,
-    holidayCalendarUuid: string | null | undefined
-  ): Promise<HolidayCalendar | null> {
-    if (!holidayCalendarUuid) return null;
-    const holidayCalendar = await this.holidayCalendarRepository.findOneBy({
-      uuid: holidayCalendarUuid,
-      user: { uuid: user.uuid },
-    });
-    if (!holidayCalendar) throw new HolidayCalendarNotFoundException();
-    return holidayCalendar;
   }
 }

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DateTime } from 'luxon';
-import { rrulestr } from 'rrule';
 import { ExpenseDto, ExpenseFilterDto, RecurringExpenseDto, RecurringExpenseFilterDto } from 'src/dto/expenses.dto';
 import { Currency } from 'src/entities/currency.entity';
 import { ExpenseCategory } from 'src/entities/expense-category.entity';
@@ -13,7 +12,10 @@ import { CurrencyNotFoundException } from 'src/exceptions/currencies.exceptions'
 import { ExpenseNotFoundException, RecurringExpenseNotFoundException } from 'src/exceptions/expenses.exceptions';
 import { PaymentMethodNotFoundException } from 'src/exceptions/payment-methods.exceptions';
 import { PaginatedResults } from 'src/types/pagination';
+import { nextOccurrence, normalizeRecurrenceRule, RecurrenceRule } from 'src/utils/recurrence.engine';
 import { Between, ILike, In, LessThanOrEqual, MoreThanOrEqual, Repository } from 'typeorm';
+import { HolidayLookupService } from '../holiday-calendars/holiday-lookup.service';
+import { isoDateToLocalDate, today } from '../payment-methods/credit-schedule.service';
 
 @Injectable()
 export class ExpensesService {
@@ -27,7 +29,8 @@ export class ExpensesService {
     @InjectRepository(PaymentMethod)
     private readonly paymentMethodRepository: Repository<PaymentMethod>,
     @InjectRepository(ExpenseCategory)
-    private readonly expenseCategoryRepository: Repository<ExpenseCategory>
+    private readonly expenseCategoryRepository: Repository<ExpenseCategory>,
+    private readonly holidayLookupService: HolidayLookupService
   ) {}
 
   async getUserExpenses(user: LoggedUser, query: ExpenseFilterDto): Promise<PaginatedResults<Expense>> {
@@ -83,7 +86,7 @@ export class ExpensesService {
     const { page, pageSize } = query;
     const [result, total] = await this.recurringExpenseRepository.findAndCount({
       where: { user: { uuid: user.uuid } },
-      relations: { currency: true, paymentMethod: true, category: true, taxes: true },
+      relations: { currency: true, paymentMethod: true, category: true, taxes: true, holidayCalendar: true },
       order: { [query.sortBy]: query.sortOrder },
       take: pageSize,
       skip: (page - 1) * pageSize,
@@ -94,7 +97,7 @@ export class ExpensesService {
   async getUserRecurringExpenseByUuid(user: LoggedUser, recurringExpenseUuid: string): Promise<RecurringExpense> {
     const recurringExpense = await this.recurringExpenseRepository.findOne({
       where: { uuid: recurringExpenseUuid, user: { uuid: user.uuid } },
-      relations: { currency: true, paymentMethod: true, category: true, taxes: true },
+      relations: { currency: true, paymentMethod: true, category: true, taxes: true, holidayCalendar: true },
     });
     if (!recurringExpense) throw new RecurringExpenseNotFoundException();
     return recurringExpense;
@@ -126,9 +129,10 @@ export class ExpensesService {
     user: LoggedUser,
     recurringExpenseDto: RecurringExpenseDto
   ): Promise<RecurringExpense> {
-    const nextOccurrence = rrulestr(recurringExpenseDto.recurrenceRule).after(
-      DateTime.now().startOf('day').toJSDate(),
-      true
+    const recurrenceRule = normalizeRecurrenceRule(recurringExpenseDto.recurrenceRule)!;
+    const holidayCalendar = await this.holidayLookupService.getUserHolidayCalendar(
+      user,
+      recurringExpenseDto.holidayCalendar
     );
     const newRecurringExpense = this.recurringExpenseRepository.create({
       user: { uuid: user.uuid },
@@ -139,8 +143,9 @@ export class ExpensesService {
       category: { uuid: recurringExpenseDto.category },
       taxes: recurringExpenseDto.taxes.map((uuid) => ({ uuid })),
       status: recurringExpenseDto.status,
-      recurrenceRule: recurringExpenseDto.recurrenceRule,
-      nextOccurrence,
+      recurrenceRule,
+      holidayCalendar: holidayCalendar ? { uuid: holidayCalendar.uuid } : null,
+      nextOccurrence: await this.nextOccurrenceDate(recurrenceRule, holidayCalendar?.uuid ?? null),
     });
     return this.recurringExpenseRepository.save(newRecurringExpense);
   }
@@ -171,9 +176,10 @@ export class ExpensesService {
       user: { uuid: user.uuid },
     });
     if (!recurringExpense) throw new RecurringExpenseNotFoundException();
-    const nextOccurrence = rrulestr(recurringExpenseDto.recurrenceRule).after(
-      DateTime.now().startOf('day').toJSDate(),
-      true
+    const recurrenceRule = normalizeRecurrenceRule(recurringExpenseDto.recurrenceRule)!;
+    const holidayCalendar = await this.holidayLookupService.getUserHolidayCalendar(
+      user,
+      recurringExpenseDto.holidayCalendar
     );
     Object.assign(recurringExpense, {
       description: recurringExpenseDto.description,
@@ -183,8 +189,9 @@ export class ExpensesService {
       category: { uuid: recurringExpenseDto.category },
       taxes: recurringExpenseDto.taxes.map((uuid) => ({ uuid })),
       status: recurringExpenseDto.status,
-      recurrenceRule: recurringExpenseDto.recurrenceRule,
-      nextOccurrence,
+      recurrenceRule,
+      holidayCalendar: holidayCalendar ? { uuid: holidayCalendar.uuid } : null,
+      nextOccurrence: await this.nextOccurrenceDate(recurrenceRule, holidayCalendar?.uuid ?? null),
     });
     return this.recurringExpenseRepository.save(recurringExpense);
   }
@@ -204,5 +211,10 @@ export class ExpensesService {
     });
     if (!recurringExpense) throw new RecurringExpenseNotFoundException();
     await this.recurringExpenseRepository.remove(recurringExpense);
+  }
+
+  private async nextOccurrenceDate(rule: RecurrenceRule, holidayCalendarUuid: string | null): Promise<Date | null> {
+    const holidays = await this.holidayLookupService.getHolidays(holidayCalendarUuid);
+    return isoDateToLocalDate(nextOccurrence(rule, holidays, today()));
   }
 }

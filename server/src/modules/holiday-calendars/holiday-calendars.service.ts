@@ -10,6 +10,7 @@ import { InvalidIcsError, ParsedHoliday, parseIcsHolidays } from 'src/utils/ics.
 import { fetchRemoteText, ResponseTooLargeError, UrlNotAllowedError } from 'src/utils/remote-url-fetch';
 import { DataSource, Repository } from 'typeorm';
 import { CreditScheduleService } from '../payment-methods/credit-schedule.service';
+import { SchedulingService } from '../scheduling/scheduling.service';
 
 const ICS_FETCH_TIMEOUT_MS = 10_000;
 const ICS_FETCH_MAX_REDIRECTS = 3;
@@ -21,6 +22,7 @@ export class HolidayCalendarsService {
     private readonly holidayCalendarRepository: Repository<HolidayCalendar>,
     private readonly dataSource: DataSource,
     private readonly creditScheduleService: CreditScheduleService,
+    private readonly schedulingService: SchedulingService,
     private readonly configService: ConfigService
   ) {}
 
@@ -63,6 +65,7 @@ export class HolidayCalendarsService {
       await this.replaceDates(manager.getRepository(HolidayDate), calendarUuid, calendarDto.dates);
     });
     await this.creditScheduleService.recomputeForCalendar(calendarUuid);
+    await this.schedulingService.recomputeRecurringForCalendar(calendarUuid);
     return this.getUserHolidayCalendarByUuid(user, calendarUuid);
   }
 

@@ -1,18 +1,18 @@
-import { Anchor, Badge, NumberInput, Paper, SegmentedControl, Select, Stack, Table, Text, Textarea, Title, } from '@mantine/core';
+import { Badge, NumberInput, Paper, SegmentedControl, Select, Stack, Table, Text, Textarea, Title, } from '@mantine/core';
 import type { UseFormReturnType } from '@mantine/form';
 import { useDebouncedValue } from '@mantine/hooks';
 import { useQuery } from '@tanstack/react-query';
 import { Info } from 'luxon';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import type { CreditRulesDto, PaymentMethodForm } from '../../model/payment-methods';
 import { ApiService } from '../../services/api/api.service';
 import { toCreditRulesDto, usesRoll } from '../../utils/credit-rules.utils';
 import { formatIsoDate } from '../../utils/datetime.utils';
+import HolidayCalendarSelect from '../HolidayCalendarSelect/HolidayCalendarSelect';
+import RollSelect from '../RollSelect/RollSelect';
 import RRuleGenerator from '../RRuleGenerator/RRuleGenerator';
 
 const PREVIEW_DEBOUNCE_MS = 400;
-const ROLLS = ['none', 'following', 'preceding'] as const;
 const DIRECTIONS = ['onOrAfter', 'onOrBefore', 'nearest'] as const;
 const UNITS = ['calendarDays', 'businessDays'] as const;
 const MAX_OFFSET_AMOUNT = 120;
@@ -24,21 +24,6 @@ interface CreditRulesFieldsProps {
 
 interface RuleFieldsProps extends CreditRulesFieldsProps {
   path: 'creditClosingDateRule' | 'creditDueDateRule';
-}
-
-function RollSelect({ form, path, disabled }: RuleFieldsProps) {
-  const { t } = useTranslation();
-  return (
-    <Select
-      {...form.getInputProps(`${path}.roll`)}
-      label={t('paymentMethods.rules.roll')}
-      withAsterisk
-      description={t('paymentMethods.rules.rollHint')}
-      allowDeselect={false}
-      disabled={disabled}
-      data={ROLLS.map((roll) => ({ value: roll, label: t(`paymentMethods.rules.rolls.${roll}`) }))}
-    />
-  );
 }
 
 function WeekdayFromAnchorFields({ form, path, disabled }: RuleFieldsProps) {
@@ -124,11 +109,6 @@ export default function CreditRulesFields({ form, disabled }: CreditRulesFieldsP
   const closingRule = values.creditClosingDateRule;
   const dueRule = values.creditDueDateRule;
 
-  const { data: holidayCalendars } = useQuery({
-    queryKey: ['holidayCalendars'],
-    queryFn: () => ApiService.getUserHolidayCalendars(),
-  });
-
   const [debouncedRules] = useDebouncedValue(JSON.stringify(toCreditRulesDto(values)), PREVIEW_DEBOUNCE_MS);
   const previewRules = JSON.parse(debouncedRules) as CreditRulesDto | null;
   const { data: preview, isError: isPreviewError } = useQuery({
@@ -140,19 +120,7 @@ export default function CreditRulesFields({ form, disabled }: CreditRulesFieldsP
 
   return (
     <Stack gap="md">
-      <Select
-        clearable
-        {...form.getInputProps('holidayCalendar')}
-        label={t('paymentMethods.rules.holidayCalendar')}
-        description={
-          <Anchor component={Link} to="/holiday-calendars" size="xs">
-            {t('paymentMethods.rules.manageHolidayCalendars')}
-          </Anchor>
-        }
-        placeholder={t('paymentMethods.rules.noHolidayCalendar')}
-        disabled={disabled}
-        data={holidayCalendars?.map((calendar) => ({ value: calendar.uuid, label: calendar.name })) ?? []}
-      />
+      <HolidayCalendarSelect inputProps={form.getInputProps('holidayCalendar')} disabled={disabled} />
 
       <Paper withBorder p="md">
         <Stack gap="sm">
@@ -189,7 +157,7 @@ export default function CreditRulesFields({ form, disabled }: CreditRulesFieldsP
             </>
           )}
           {usesRoll(closingRule) && (
-            <RollSelect form={form} path="creditClosingDateRule" disabled={disabled} />
+            <RollSelect inputProps={form.getInputProps('creditClosingDateRule.roll')} disabled={disabled} />
           )}
         </Stack>
       </Paper>
@@ -223,7 +191,9 @@ export default function CreditRulesFields({ form, disabled }: CreditRulesFieldsP
               disabled={disabled}
             />
           )}
-          {usesRoll(dueRule) && <RollSelect form={form} path="creditDueDateRule" disabled={disabled} />}
+          {usesRoll(dueRule) && (
+            <RollSelect inputProps={form.getInputProps('creditDueDateRule.roll')} disabled={disabled} />
+          )}
           {dueRule.kind !== 'offset' && (
             <Text c="dimmed" size="xs">
               {t('paymentMethods.rules.due.independentHint')}

@@ -1,5 +1,6 @@
-import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
-import { IsRRule } from 'src/decorators/is-rrule.decorator';
+import { IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Min, ValidateIf, } from 'class-validator';
+import { IsRecurrenceRule } from 'src/decorators/is-recurrence-rule.decorator';
+import type { RecurrenceRule } from 'src/utils/recurrence.engine';
 import { PaginationDto } from './pagination.dto';
 
 export class IncomeDto {
@@ -43,8 +44,12 @@ export class RecurringIncomeDto {
   @IsBoolean()
   status: boolean;
 
-  @IsRRule()
-  recurrenceRule: string;
+  @IsRecurrenceRule()
+  recurrenceRule: RecurrenceRule;
+
+  @ValidateIf((o) => o.holidayCalendar != null)
+  @IsUUID()
+  holidayCalendar?: string | null;
 }
 
 export class IncomeFilterDto extends PaginationDto {

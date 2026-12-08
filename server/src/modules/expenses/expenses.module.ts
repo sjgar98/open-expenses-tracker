@@ -7,9 +7,13 @@ import { RecurringExpense } from 'src/entities/recurring-expense.entity';
 import { Currency } from 'src/entities/currency.entity';
 import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { ExpenseCategory } from 'src/entities/expense-category.entity';
+import { HolidayLookupModule } from '../holiday-calendars/holiday-lookup.module';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([Expense, RecurringExpense, Currency, PaymentMethod, ExpenseCategory])],
+  imports: [
+    TypeOrmModule.forFeature([Expense, RecurringExpense, Currency, PaymentMethod, ExpenseCategory]),
+    HolidayLookupModule,
+  ],
   controllers: [ExpensesController],
   providers: [ExpensesService],
 })

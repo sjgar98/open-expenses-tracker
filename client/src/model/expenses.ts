@@ -1,3 +1,5 @@
+import type { HolidayCalendar } from './holiday-calendars';
+import type { RecurrenceRule, RecurrenceRuleDraft } from './recurrence';
 import type { Currency } from './currencies';
 import type { ExpenseCategory } from './expense-categories';
 import type { PaginationDto } from './pagination';
@@ -57,7 +59,8 @@ export interface RecurringExpense {
   category: ExpenseCategory;
   status: boolean;
   taxes: Tax[];
-  recurrenceRule: string;
+  recurrenceRule: RecurrenceRule;
+  holidayCalendar: Pick<HolidayCalendar, 'uuid' | 'name'> | null;
   nextOccurrence: string | null;
   lastOccurrence: string | null;
 }
@@ -70,7 +73,8 @@ export interface RecurringExpenseForm {
   category: string;
   status: boolean;
   taxes: string[];
-  recurrenceRule: string;
+  recurrenceRule: RecurrenceRuleDraft;
+  holidayCalendar: string | null;
 }
 
 export interface RecurringExpenseDto {
@@ -81,7 +85,8 @@ export interface RecurringExpenseDto {
   category: string;
   taxes: string[];
   status: boolean;
-  recurrenceRule: string;
+  recurrenceRule: RecurrenceRule;
+  holidayCalendar: string | null;
 }
 
 export interface RecurringExpenseFilterDto extends PaginationDto {

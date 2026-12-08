@@ -7,10 +7,11 @@ import { useForm } from '@mantine/form';
 import { ApiService } from '../../../../services/api/api.service';
 import { useQuery } from '@tanstack/react-query';
 import { parseError } from '../../../../utils/error-parser.utils';
-import { Box, Button, LoadingOverlay, NumberInput, Select, Switch, Textarea, TextInput, Title, Tooltip, } from '@mantine/core';
+import { Box, Button, LoadingOverlay, NumberInput, Select, Switch, TextInput, Title, Tooltip } from '@mantine/core';
 import { IconArrowBack, IconDeviceFloppy, IconRestore, IconTrash } from '@tabler/icons-react';
 import MaterialIcon from '../../../../components/MaterialIcon/MaterialIcon';
-import RRuleGenerator from '../../../../components/RRuleGenerator/RRuleGenerator';
+import RecurrenceRuleFields from '../../../../components/RecurrenceRuleFields/RecurrenceRuleFields';
+import { toRecurrenceRule, toRecurrenceRuleDraft, validateRecurrenceRule, } from '../../../../utils/recurrence-rule.utils';
 
 export default function EditIncomeRecurring() {
   const { uuid } = useParams<{ uuid: string }>();
@@ -18,8 +19,8 @@ export default function EditIncomeRecurring() {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
   const [initialState, setInitialState] = useState<RecurringIncome | null>(null);
-  const { onSubmit, key, getInputProps, reset, setInitialValues } = useForm<RecurringIncomeForm>({
-    mode: 'uncontrolled',
+  const form = useForm<RecurringIncomeForm>({
+    mode: 'controlled',
     initialValues: {
       description: initialState?.description ?? '',
       amount: initialState ? String(initialState.amount) : '0',
@@ -27,9 +28,12 @@ export default function EditIncomeRecurring() {
       account: initialState?.account.uuid ?? '',
       source: initialState?.source.uuid ?? '',
       status: initialState?.status ?? true,
-      recurrenceRule: initialState?.recurrenceRule ?? '',
+      recurrenceRule: toRecurrenceRuleDraft(initialState?.recurrenceRule),
+      holidayCalendar: initialState?.holidayCalendar?.uuid ?? null,
     },
+    validate: (values) => validateRecurrenceRule(values.recurrenceRule, t('paymentMethods.rules.required')),
   });
+  const { onSubmit, key, getInputProps, reset, setInitialValues } = form;
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { data: accounts } = useQuery({ queryKey: ['accounts'], queryFn: () => ApiService.getAccounts() });
@@ -50,7 +54,8 @@ export default function EditIncomeRecurring() {
         account: incomeRecurringResponse.account.uuid,
         source: incomeRecurringResponse.source.uuid,
         status: incomeRecurringResponse.status,
-        recurrenceRule: incomeRecurringResponse.recurrenceRule,
+        recurrenceRule: toRecurrenceRuleDraft(incomeRecurringResponse.recurrenceRule),
+        holidayCalendar: incomeRecurringResponse.holidayCalendar?.uuid ?? null,
       });
       reset();
       setIsLoading(false);
@@ -74,7 +79,8 @@ export default function EditIncomeRecurring() {
         account: data.account,
         source: data.source,
         status: data.status,
-        recurrenceRule: data.recurrenceRule,
+        recurrenceRule: toRecurrenceRule(data.recurrenceRule),
+        holidayCalendar: data.holidayCalendar,
       };
       ApiService.updateUserRecurringIncome(uuid!, recurringIncomeDto)
         .then(() => {
@@ -225,15 +231,11 @@ export default function EditIncomeRecurring() {
                     label={t('income.recurring.edit.controls.status')}
                     disabled={isSubmitting}
                   />
-                  <Textarea
-                    key={key('recurrenceRule')}
-                    {...getInputProps('recurrenceRule')}
-                    label={t('income.recurring.edit.controls.recurrenceRule')}
+                  <RecurrenceRuleFields
+                    form={form}
+                    title={t('income.recurring.edit.controls.recurrenceRule')}
                     disabled={isSubmitting}
-                    required
-                    maxRows={2}
                   />
-                  <RRuleGenerator />
                   <div className="d-flex justify-content-between gap-3 mt-5">
                     <div className="d-flex gap-3">
                       <Button variant="subtle" color="red" className="px-2" onClick={onDelete} disabled={isSubmitting}>

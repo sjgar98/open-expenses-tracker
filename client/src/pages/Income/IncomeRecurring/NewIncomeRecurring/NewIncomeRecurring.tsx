@@ -6,18 +6,19 @@ import { useForm } from '@mantine/form';
 import { useQuery } from '@tanstack/react-query';
 import { ApiService } from '../../../../services/api/api.service';
 import { parseError } from '../../../../utils/error-parser.utils';
-import { Box, Button, NumberInput, Select, Switch, Textarea, TextInput, Title } from '@mantine/core';
+import { Box, Button, NumberInput, Select, Switch, TextInput, Title } from '@mantine/core';
 import { IconArrowBack, IconDeviceFloppy, IconRestore } from '@tabler/icons-react';
 import { useState } from 'react';
 import MaterialIcon from '../../../../components/MaterialIcon/MaterialIcon';
-import RRuleGenerator from '../../../../components/RRuleGenerator/RRuleGenerator';
+import RecurrenceRuleFields from '../../../../components/RecurrenceRuleFields/RecurrenceRuleFields';
+import { DEFAULT_RECURRENCE_RULE_DRAFT, toRecurrenceRule, validateRecurrenceRule, } from '../../../../utils/recurrence-rule.utils';
 
 export default function NewIncomeRecurring() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const { onSubmit, key, getInputProps, reset } = useForm<RecurringIncomeForm>({
-    mode: 'uncontrolled',
+  const form = useForm<RecurringIncomeForm>({
+    mode: 'controlled',
     initialValues: {
       description: '',
       amount: '0',
@@ -25,9 +26,12 @@ export default function NewIncomeRecurring() {
       account: '',
       source: '',
       status: true,
-      recurrenceRule: '',
+      recurrenceRule: DEFAULT_RECURRENCE_RULE_DRAFT,
+      holidayCalendar: null,
     },
+    validate: (values) => validateRecurrenceRule(values.recurrenceRule, t('paymentMethods.rules.required')),
   });
+  const { onSubmit, key, getInputProps, reset } = form;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { data: accounts } = useQuery({ queryKey: ['accounts'], queryFn: () => ApiService.getAccounts() });
   const { data: currencies } = useQuery({ queryKey: ['currencies'], queryFn: () => ApiService.getCurrencies() });
@@ -43,7 +47,8 @@ export default function NewIncomeRecurring() {
         account: data.account,
         source: data.source,
         status: data.status,
-        recurrenceRule: data.recurrenceRule,
+        recurrenceRule: toRecurrenceRule(data.recurrenceRule),
+        holidayCalendar: data.holidayCalendar,
       };
       ApiService.createUserRecurringIncome(recurringIncomeDto)
         .then(() => {
@@ -178,15 +183,11 @@ export default function NewIncomeRecurring() {
                 label={t('income.recurring.new.controls.status')}
                 disabled={isSubmitting}
               />
-              <Textarea
-                key={key('recurrenceRule')}
-                {...getInputProps('recurrenceRule')}
-                label={t('income.recurring.new.controls.recurrenceRule')}
+              <RecurrenceRuleFields
+                form={form}
+                title={t('income.recurring.new.controls.recurrenceRule')}
                 disabled={isSubmitting}
-                required
-                maxRows={2}
               />
-              <RRuleGenerator />
               <div className="d-flex justify-content-end gap-3 mt-5">
                 <div className="d-flex gap-3">
                   <Button variant="outline" color="blue" onClick={reset} disabled={isSubmitting}>

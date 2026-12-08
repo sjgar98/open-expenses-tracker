@@ -2,15 +2,16 @@ import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DateTime } from 'luxon';
-import { rrulestr } from 'rrule';
 import { Expense } from 'src/entities/expense.entity';
 import { Income } from 'src/entities/income.entity';
 import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { RecurringExpense } from 'src/entities/recurring-expense.entity';
 import { RecurringIncome } from 'src/entities/recurring-income.entity';
 import { LoggedUser } from 'src/entities/user.entity';
+import { nextOccurrence as nextRecurrenceDate, RecurrenceRule } from 'src/utils/recurrence.engine';
 import { Repository } from 'typeorm';
-import { CreditScheduleService } from '../payment-methods/credit-schedule.service';
+import { HolidayLookupService } from '../holiday-calendars/holiday-lookup.service';
+import { CreditScheduleService, isoDateToLocalDate, today } from '../payment-methods/credit-schedule.service';
 
 export interface ScheduledSyncResult {
   expenses: number;
@@ -31,7 +32,8 @@ export class SchedulingService implements OnApplicationBootstrap {
     private readonly recurringIncomeRepository: Repository<RecurringIncome>,
     @InjectRepository(PaymentMethod)
     private readonly paymentMethodRepository: Repository<PaymentMethod>,
-    private readonly creditScheduleService: CreditScheduleService
+    private readonly creditScheduleService: CreditScheduleService,
+    private readonly holidayLookupService: HolidayLookupService
   ) {}
 
   private readonly logger = new Logger(SchedulingService.name);
@@ -70,13 +72,14 @@ export class SchedulingService implements OnApplicationBootstrap {
         paymentMethod: { account: { currency: true } },
         category: true,
         taxes: true,
+        holidayCalendar: true,
       },
     });
     let createdExpensesCount = 0;
     for (const recurringExpense of recurringExpenses) {
       let nextOccurrence = this.toStartOfDay(recurringExpense.nextOccurrence);
       if (!nextOccurrence || nextOccurrence > DateTime.now()) continue;
-      const rule = rrulestr(recurringExpense.recurrenceRule);
+      const holidays = await this.holidayLookupService.getHolidays(recurringExpense.holidayCalendar?.uuid);
       while (nextOccurrence && nextOccurrence <= DateTime.now()) {
         const newExpense = this.expenseRepository.create({
           user: { uuid: recurringExpense.user.uuid },
@@ -90,7 +93,11 @@ export class SchedulingService implements OnApplicationBootstrap {
         });
         await this.expenseRepository.save(newExpense);
         recurringExpense.lastOccurrence = nextOccurrence.toJSDate();
-        recurringExpense.nextOccurrence = rule.after(nextOccurrence.endOf('day').toJSDate());
+        recurringExpense.nextOccurrence = this.nextOccurrenceAfter(
+          recurringExpense.recurrenceRule,
+          holidays,
+          nextOccurrence
+        );
         nextOccurrence = this.toStartOfDay(recurringExpense.nextOccurrence);
         createdExpensesCount++;
       }
@@ -104,13 +111,13 @@ export class SchedulingService implements OnApplicationBootstrap {
     this.logger.log('Running scheduled recurring incomes');
     const recurringIncomes = await this.recurringIncomeRepository.find({
       where: { status: true, ...(user && { user: { uuid: user.uuid } }) },
-      relations: { user: true, currency: true, account: { currency: true }, source: true },
+      relations: { user: true, currency: true, account: { currency: true }, source: true, holidayCalendar: true },
     });
     let createdIncomesCount = 0;
     for (const recurringIncome of recurringIncomes) {
       let nextOccurrence = this.toStartOfDay(recurringIncome.nextOccurrence);
       if (!nextOccurrence || nextOccurrence > DateTime.now()) continue;
-      const rule = rrulestr(recurringIncome.recurrenceRule);
+      const holidays = await this.holidayLookupService.getHolidays(recurringIncome.holidayCalendar?.uuid);
       while (nextOccurrence && nextOccurrence <= DateTime.now()) {
         const newIncome = this.incomeRepository.create({
           user: { uuid: recurringIncome.user.uuid },
@@ -123,7 +130,11 @@ export class SchedulingService implements OnApplicationBootstrap {
         });
         await this.incomeRepository.save(newIncome);
         recurringIncome.lastOccurrence = nextOccurrence.toJSDate();
-        recurringIncome.nextOccurrence = rule.after(nextOccurrence.endOf('day').toJSDate());
+        recurringIncome.nextOccurrence = this.nextOccurrenceAfter(
+          recurringIncome.recurrenceRule,
+          holidays,
+          nextOccurrence
+        );
         nextOccurrence = this.toStartOfDay(recurringIncome.nextOccurrence);
         createdIncomesCount++;
       }
@@ -144,6 +155,36 @@ export class SchedulingService implements OnApplicationBootstrap {
     }
     this.logger.log('Payment method due dates updated successfully.');
     return paymentMethods.length;
+  }
+
+  async recomputeRecurringForCalendar(holidayCalendarUuid: string): Promise<void> {
+    const holidays = await this.holidayLookupService.getHolidays(holidayCalendarUuid);
+    const where = { status: true, holidayCalendar: { uuid: holidayCalendarUuid } };
+    for (const recurringExpense of await this.recurringExpenseRepository.find({ where })) {
+      await this.recurringExpenseRepository.update(recurringExpense.uuid, {
+        nextOccurrence: this.recomputedNextOccurrence(recurringExpense, holidays),
+      });
+    }
+    for (const recurringIncome of await this.recurringIncomeRepository.find({ where })) {
+      await this.recurringIncomeRepository.update(recurringIncome.uuid, {
+        nextOccurrence: this.recomputedNextOccurrence(recurringIncome, holidays),
+      });
+    }
+  }
+
+  private recomputedNextOccurrence(
+    recurring: { recurrenceRule: RecurrenceRule; lastOccurrence: Date | null },
+    holidays: ReadonlySet<string>
+  ): Date | null {
+    const dayAfterLast = recurring.lastOccurrence
+      ? DateTime.fromJSDate(recurring.lastOccurrence).plus({ days: 1 }).toISODate()!
+      : null;
+    const from = dayAfterLast && dayAfterLast > today() ? dayAfterLast : today();
+    return isoDateToLocalDate(nextRecurrenceDate(recurring.recurrenceRule, holidays, from));
+  }
+
+  private nextOccurrenceAfter(rule: RecurrenceRule, holidays: ReadonlySet<string>, day: DateTime): Date | null {
+    return isoDateToLocalDate(nextRecurrenceDate(rule, holidays, day.plus({ days: 1 }).toISODate()!));
   }
 
   private toStartOfDay(date: Date | null | undefined): DateTime | null {

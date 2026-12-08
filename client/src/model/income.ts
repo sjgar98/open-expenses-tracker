@@ -1,3 +1,5 @@
+import type { HolidayCalendar } from './holiday-calendars';
+import type { RecurrenceRule, RecurrenceRuleDraft } from './recurrence';
 import type { Account } from './accounts';
 import type { Currency } from './currencies';
 import type { IncomeSource } from './income-source';
@@ -22,7 +24,8 @@ export interface RecurringIncome {
   source: IncomeSource;
   status: boolean;
   startDate: string;
-  recurrenceRule: string;
+  recurrenceRule: RecurrenceRule;
+  holidayCalendar: Pick<HolidayCalendar, 'uuid' | 'name'> | null;
   nextOccurrence: string | null;
   lastOccurrence: string | null;
 }
@@ -59,7 +62,8 @@ export interface RecurringIncomeForm {
   account: string;
   source: string;
   status: boolean;
-  recurrenceRule: string;
+  recurrenceRule: RecurrenceRuleDraft;
+  holidayCalendar: string | null;
 }
 
 export interface RecurringIncomeDto {
@@ -69,7 +73,8 @@ export interface RecurringIncomeDto {
   account: string;
   source: string;
   status: boolean;
-  recurrenceRule: string;
+  recurrenceRule: RecurrenceRule;
+  holidayCalendar: string | null;
 }
 
 export interface RecurringIncomeFilterDto extends PaginationDto {

@@ -5,6 +5,8 @@ import { Tax } from './tax.entity';
 import { User } from './user.entity';
 import { ColumnNumericTransformer } from 'src/transformers/numeric.transformer';
 import { ExpenseCategory } from './expense-category.entity';
+import { HolidayCalendar } from './holiday-calendar.entity';
+import type { RecurrenceRule } from 'src/utils/recurrence.engine';
 
 @Entity()
 export class RecurringExpense {
@@ -36,8 +38,11 @@ export class RecurringExpense {
   @JoinTable()
   taxes: Tax[];
 
-  @Column({ type: 'text' })
-  recurrenceRule: string;
+  @Column({ type: 'json' })
+  recurrenceRule: RecurrenceRule;
+
+  @ManyToOne(() => HolidayCalendar, { nullable: true })
+  holidayCalendar: HolidayCalendar | null;
 
   @Column({ type: 'datetime', nullable: true })
   nextOccurrence: Date | null;

@@ -441,7 +441,7 @@
           "nearest": "Nearest to day"
         },
         "anchorDay": "Day of the month",
-        "anchorDayHint": "Days past the end of the month use the last day.",
+        "anchorDayHint": "If a month is shorter than this value, its last day is used instead.",
         "amount": "Days",
         "unit": "Count",
         "units": {
@@ -777,6 +777,14 @@
         "november": "November",
         "december": "December"
       }
+    },
+    "recurrence": {
+      "kinds": {
+        "dayOfMonth": "Day of the month",
+        "rrule": "RRULE (advanced)"
+      },
+      "day": "Day of the month",
+      "dayHint": "If a month is shorter than this value, its last day is used instead."
     },
     "offline": {
       "banner": "You're offline. Showing saved data; changes can't be sent until you reconnect.",

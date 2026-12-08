@@ -443,7 +443,7 @@
           "nearest": "Más cercano al día"
         },
         "anchorDay": "Día del mes",
-        "anchorDayHint": "Los días que superan el fin de mes usan el último día.",
+        "anchorDayHint": "Si un mes es más corto que este valor, se usa su último día en su lugar.",
         "amount": "Días",
         "unit": "Conteo",
         "units": {
@@ -781,6 +781,14 @@
         "november": "Noviembre",
         "december": "Diciembre"
       }
+    },
+    "recurrence": {
+      "kinds": {
+        "dayOfMonth": "Día del mes",
+        "rrule": "RRULE (avanzado)"
+      },
+      "day": "Día del mes",
+      "dayHint": "Si un mes es más corto que este valor, se usa su último día en su lugar."
     },
     "offline": {
       "banner": "Sin conexión. Mostrando datos guardados; los cambios no se pueden enviar hasta que vuelvas a conectarte.",

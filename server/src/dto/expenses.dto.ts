@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, Min } from 'class-validator';
-import { IsRRule } from 'src/decorators/is-rrule.decorator';
+import { IsArray, IsBoolean, IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Min, ValidateIf, } from 'class-validator';
+import { IsRecurrenceRule } from 'src/decorators/is-recurrence-rule.decorator';
+import type { RecurrenceRule } from 'src/utils/recurrence.engine';
 import { PaginationDto } from './pagination.dto';
 
 export class ExpenseDto {
@@ -54,8 +55,12 @@ export class RecurringExpenseDto {
   @Type(() => String)
   taxes: string[];
 
-  @IsRRule()
-  recurrenceRule: string;
+  @IsRecurrenceRule()
+  recurrenceRule: RecurrenceRule;
+
+  @ValidateIf((o) => o.holidayCalendar != null)
+  @IsUUID()
+  holidayCalendar?: string | null;
 }
 
 export class ExpenseFilterDto extends PaginationDto {
