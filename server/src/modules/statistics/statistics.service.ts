@@ -11,11 +11,11 @@ import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { RecurringExpense } from 'src/entities/recurring-expense.entity';
 import { Saving } from 'src/entities/saving.entity';
 import { SavingsBucket, SavingsBucketWithAmounts, SavingsBucketWithMappings } from 'src/entities/savings-bucket.entity';
-import { UserSettings } from 'src/entities/user-settings.entity';
 import { LoggedUser } from 'src/entities/user.entity';
+import { HistoricRatesByDay } from 'src/types/exchange-rates';
 import { ExpensesHeatmap, MonthlySummary, PieChartData, StatisticsResponse, UpcomingDueDate, } from 'src/types/statistics';
 import { convert } from 'src/utils/currency.utils';
-import { Between, Repository } from 'typeorm';
+import { Between, In, Repository } from 'typeorm';
 import { CreditScheduleService } from '../payment-methods/credit-schedule.service';
 
 @Injectable()
@@ -35,8 +35,6 @@ export class StatisticsService {
     private readonly exchangeRateRepository: Repository<ExchangeRate>,
     @InjectRepository(RecurringExpense)
     private readonly recurringExpenseRepository: Repository<RecurringExpense>,
-    @InjectRepository(UserSettings)
-    private readonly userSettingsRepository: Repository<UserSettings>,
     @InjectRepository(HistoricExchangeRate)
     private readonly historicExchangeRateRepository: Repository<HistoricExchangeRate>,
     private readonly creditScheduleService: CreditScheduleService
@@ -51,14 +49,16 @@ export class StatisticsService {
       },
       relations: { account: { currency: true }, holidayCalendar: true },
     });
+    const exchangeRates = await this.exchangeRateRepository.find({ relations: { currency: true } });
+    const rateByCurrencyId = new Map(
+      exchangeRates.map((exchangeRate) => [exchangeRate.currency.id, exchangeRate.rate])
+    );
     const upcomingDueDates: UpcomingDueDate[] = [];
     for (const paymentMethod of paymentMethods) {
       const { summary } = await this.creditScheduleService.getScheduleWindow(paymentMethod);
       const statement = summary.current;
       if (!statement?.dueDate) continue;
-      const accountCurrencyExchangeRate = await this.exchangeRateRepository.findOne({
-        where: { currency: { id: paymentMethod.account.currency.id } },
-      });
+      const accountCurrencyRate = rateByCurrencyId.get(paymentMethod.account.currency.id) ?? 1;
       const closingDate = DateTime.fromISO(statement.closingDate);
       const rangeStart = summary.previousClosing
         ? DateTime.fromISO(summary.previousClosing).plus({ days: 1 }).startOf('day')
@@ -74,15 +74,10 @@ export class StatisticsService {
       });
       let totalExpenses = 0;
       for (const expense of expensesByPaymentMethod) {
-        const expenseCurrencyExchangeRate = await this.exchangeRateRepository.findOne({
-          where: { currency: { id: expense.currency.id } },
-        });
-        const taxes = expense.taxes.map((tax) => tax.rate);
-        const totalAmount = expense.amount + (taxes.reduce((acc, val) => acc + val, 0) / 100) * expense.amount;
         totalExpenses += convert(
-          totalAmount,
-          expenseCurrencyExchangeRate?.rate ?? 1,
-          accountCurrencyExchangeRate?.rate ?? 1
+          this.amountWithTaxes(expense),
+          rateByCurrencyId.get(expense.currency.id) ?? 1,
+          accountCurrencyRate
         );
       }
       upcomingDueDates.push({
@@ -112,24 +107,14 @@ export class StatisticsService {
       },
       relations: { paymentMethod: true, taxes: true, currency: true },
     });
+    const ratesByDay = await this.loadHistoricRates(expenses.map((expense) => expense.date));
     const paymentMethodGroups = Object.groupBy(expenses, (expense) => expense.paymentMethod.uuid);
     const results: PieChartData[] = [];
     for (const expenses of Object.values(paymentMethodGroups)) {
       const paymentMethod = expenses![0].paymentMethod;
       let totalValue = 0;
       for (const expense of expenses!) {
-        const searchDate = DateTime.fromJSDate(expense.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        const totalAmount =
-          expense.amount + (expense.taxes.map((tax) => +tax.rate).reduce((a, b) => a + b, 0) / 100) * expense.amount;
-        totalValue += convert(
-          totalAmount,
-          historicExchangeRates.rates[expense.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        totalValue += this.toDisplayCurrency(this.amountWithTaxes(expense), expense, ratesByDay, displayCurrency) ?? 0;
       }
       results.push({
         name: paymentMethod.name,
@@ -155,24 +140,14 @@ export class StatisticsService {
       },
       relations: { category: true, taxes: true, currency: true },
     });
+    const ratesByDay = await this.loadHistoricRates(expenses.map((expense) => expense.date));
     const categoryGroups = Object.groupBy(expenses, (expense) => expense.category.uuid);
     const results: PieChartData[] = [];
     for (const expenses of Object.values(categoryGroups)) {
       const category = expenses![0].category;
       let totalValue = 0;
       for (const expense of expenses!) {
-        const searchDate = DateTime.fromJSDate(expense.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        const totalAmount =
-          expense.amount + (expense.taxes.map((tax) => +tax.rate).reduce((a, b) => a + b, 0) / 100) * expense.amount;
-        totalValue += convert(
-          totalAmount,
-          historicExchangeRates.rates[expense.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        totalValue += this.toDisplayCurrency(this.amountWithTaxes(expense), expense, ratesByDay, displayCurrency) ?? 0;
       }
       results.push({
         name: category.name,
@@ -194,22 +169,14 @@ export class StatisticsService {
       where: { user: { uuid: user.uuid }, date: Between(rangeStart.toJSDate(), rangeEnd.toJSDate()) },
       relations: { account: true, currency: true },
     });
+    const ratesByDay = await this.loadHistoricRates(incomes.map((income) => income.date));
     const accountGroups = Object.groupBy(incomes, (income) => income.account.uuid);
     const results: PieChartData[] = [];
     for (const incomes of Object.values(accountGroups)) {
       const account = incomes![0].account;
       let totalValue = 0;
       for (const income of incomes!) {
-        const searchDate = DateTime.fromJSDate(income.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        totalValue += convert(
-          income.amount,
-          historicExchangeRates.rates[income.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        totalValue += this.toDisplayCurrency(income.amount, income, ratesByDay, displayCurrency) ?? 0;
       }
       results.push({
         name: account.name,
@@ -231,22 +198,14 @@ export class StatisticsService {
       where: { user: { uuid: user.uuid }, date: Between(rangeStart.toJSDate(), rangeEnd.toJSDate()) },
       relations: { source: true, currency: true },
     });
+    const ratesByDay = await this.loadHistoricRates(incomes.map((income) => income.date));
     const sourceGroups = Object.groupBy(incomes, (income) => income.source?.uuid || 'no-source');
     const results: PieChartData[] = [];
     for (const incomes of Object.values(sourceGroups)) {
       const source = incomes![0].source;
       let totalValue = 0;
       for (const income of incomes!) {
-        const searchDate = DateTime.fromJSDate(income.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        totalValue += convert(
-          income.amount,
-          historicExchangeRates.rates[income.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        totalValue += this.toDisplayCurrency(income.amount, income, ratesByDay, displayCurrency) ?? 0;
       }
       results.push({
         name: source.name,
@@ -294,6 +253,7 @@ export class StatisticsService {
       where: { user: { uuid: user.uuid }, date: Between(rangeStart.toJSDate(), rangeEnd.toJSDate()) },
       relations: { currency: true, bucket: true },
     });
+    const ratesByDay = await this.loadHistoricRates([...expenses, ...incomes, ...savings].map((record) => record.date));
     const summary: MonthlySummary[] = [];
     let currentDate = rangeStart;
     while (currentDate < rangeEnd) {
@@ -305,18 +265,13 @@ export class StatisticsService {
       let sumExpenses = 0;
       let sumSpentSavings = 0;
       for (const expense of monthExpenses) {
-        const searchDate = DateTime.fromJSDate(expense.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        const totalAmount =
-          expense.amount + (expense.taxes.map((tax) => +tax.rate).reduce((a, b) => a + b, 0) / 100) * expense.amount;
-        const expenseAmount = convert(
-          totalAmount,
-          historicExchangeRates.rates[expense.currency.code],
-          historicExchangeRates.rates[displayCurrency]
+        const expenseAmount = this.toDisplayCurrency(
+          this.amountWithTaxes(expense),
+          expense,
+          ratesByDay,
+          displayCurrency
         );
+        if (expenseAmount === null) continue;
         if (expense.savingsBucket) {
           sumSpentSavings += expenseAmount;
         } else {
@@ -325,29 +280,11 @@ export class StatisticsService {
       }
       let sumIncomes = 0;
       for (const income of monthIncomes) {
-        const searchDate = DateTime.fromJSDate(income.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        sumIncomes += convert(
-          income.amount,
-          historicExchangeRates.rates[income.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        sumIncomes += this.toDisplayCurrency(income.amount, income, ratesByDay, displayCurrency) ?? 0;
       }
       let sumSavings = 0;
       for (const saving of monthSavings) {
-        const searchDate = DateTime.fromJSDate(saving.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        sumSavings += convert(
-          saving.amount,
-          historicExchangeRates.rates[saving.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        sumSavings += this.toDisplayCurrency(saving.amount, saving, ratesByDay, displayCurrency) ?? 0;
       }
       const unspent = sumIncomes - sumExpenses - sumSavings;
       summary.push({
@@ -408,28 +345,15 @@ export class StatisticsService {
       },
       relations: { category: true, taxes: true, currency: true },
     });
+    const ratesByDay = await this.loadHistoricRates(expenses.map((expense) => expense.date));
     let currentDate = rangeStart;
     const expensesHeatmap: ExpensesHeatmap = {};
     while (+currentDate <= +rangeEnd) {
-      const currentDateExpenses = await Promise.all(
-        expenses
-          .filter((expense) => +DateTime.fromJSDate(expense.date).startOf('day') === +currentDate)
-          .map(async (expense) => {
-            const searchDate = DateTime.fromJSDate(expense.date).startOf('day');
-            const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-              where: { date: searchDate.toJSDate() },
-            });
-            if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) return 0;
-            const totalAmount =
-              expense.amount +
-              (expense.taxes.map((tax) => +tax.rate).reduce((a, b) => a + b, 0) / 100) * expense.amount;
-            return convert(
-              totalAmount,
-              historicExchangeRates.rates[expense.currency.code],
-              historicExchangeRates.rates[displayCurrency]
-            );
-          })
-      );
+      const currentDateExpenses = expenses
+        .filter((expense) => +DateTime.fromJSDate(expense.date).startOf('day') === +currentDate)
+        .map(
+          (expense) => this.toDisplayCurrency(this.amountWithTaxes(expense), expense, ratesByDay, displayCurrency) ?? 0
+        );
       const expensesSum = Number(sum(currentDateExpenses).toFixed(2));
       if (expensesSum > 0) {
         expensesHeatmap[currentDate.toFormat('yyyy-MM-dd')] = expensesSum;
@@ -462,20 +386,17 @@ export class StatisticsService {
         { user: user.uuid, now: DateTime.now().toJSDate() }
       )
       .getMany();
+    const ratesByDay = await this.loadHistoricRates(
+      entities.flatMap((entity) => {
+        const { savings, expenses } = <SavingsBucketWithMappings>entity;
+        return [...savings, ...expenses].map((record) => record.date);
+      })
+    );
     for (const entity of entities) {
       const bucketSavings = (<SavingsBucketWithMappings>entity).savings;
       let sumSavings = entity.initialAmount ?? 0;
       for (const saving of bucketSavings) {
-        const searchDate = DateTime.fromJSDate(saving.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        sumSavings += convert(
-          saving.amount,
-          historicExchangeRates.rates[saving.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        sumSavings += this.toDisplayCurrency(saving.amount, saving, ratesByDay, displayCurrency) ?? 0;
       }
       delete (<Partial<SavingsBucketWithMappings>>entity).savings;
       (<SavingsBucketWithAmounts>entity).amountSaved = sumSavings;
@@ -483,20 +404,45 @@ export class StatisticsService {
       const bucketExpenses = (<SavingsBucketWithMappings>entity).expenses;
       let sumExpenses = 0;
       for (const expense of bucketExpenses) {
-        const searchDate = DateTime.fromJSDate(expense.date).startOf('day');
-        const historicExchangeRates = await this.historicExchangeRateRepository.findOne({
-          where: { date: searchDate.toJSDate() },
-        });
-        if (!historicExchangeRates || !historicExchangeRates.rates[displayCurrency]) continue;
-        sumExpenses += convert(
-          expense.amount,
-          historicExchangeRates.rates[expense.currency.code],
-          historicExchangeRates.rates[displayCurrency]
-        );
+        sumExpenses += this.toDisplayCurrency(expense.amount, expense, ratesByDay, displayCurrency) ?? 0;
       }
       delete (<Partial<SavingsBucketWithMappings>>entity).expenses;
       (<SavingsBucketWithAmounts>entity).amountSpent = sumExpenses;
     }
     return entities as SavingsBucketWithAmounts[];
+  }
+
+  private async loadHistoricRates(dates: Date[]): Promise<HistoricRatesByDay> {
+    const days = [...new Set(dates.map((date) => this.toIsoDay(date)))];
+    const ratesByDay: HistoricRatesByDay = new Map();
+    if (!days.length) return ratesByDay;
+    const rows = await this.historicExchangeRateRepository.find({
+      where: { date: In(days.map((day) => DateTime.fromISO(day).toJSDate())) },
+      order: { id: 'ASC' },
+    });
+    for (const row of rows) {
+      const day = this.toIsoDay(row.date);
+      if (!ratesByDay.has(day)) ratesByDay.set(day, row.rates);
+    }
+    return ratesByDay;
+  }
+
+  private toDisplayCurrency(
+    amount: number,
+    record: { date: Date; currency: { code: string } },
+    ratesByDay: HistoricRatesByDay,
+    displayCurrency: string
+  ): number | null {
+    const rates = ratesByDay.get(this.toIsoDay(record.date));
+    if (!rates || !rates[displayCurrency]) return null;
+    return convert(amount, rates[record.currency.code], rates[displayCurrency]);
+  }
+
+  private amountWithTaxes(expense: Expense): number {
+    return expense.amount + (sum(expense.taxes.map((tax) => +tax.rate)) / 100) * expense.amount;
+  }
+
+  private toIsoDay(date: Date | string): string {
+    return typeof date === 'string' ? date.slice(0, 10) : DateTime.fromJSDate(date).toISODate()!;
   }
 }

@@ -9,7 +9,7 @@ import { RecurringExpense } from 'src/entities/recurring-expense.entity';
 import { RecurringIncome } from 'src/entities/recurring-income.entity';
 import { LoggedUser } from 'src/entities/user.entity';
 import { nextOccurrence as nextRecurrenceDate, RecurrenceRule } from 'src/utils/recurrence.engine';
-import { Repository } from 'typeorm';
+import { DataSource, Repository } from 'typeorm';
 import { HolidayLookupService } from '../holiday-calendars/holiday-lookup.service';
 import { CreditScheduleService, isoDateToLocalDate, today } from '../payment-methods/credit-schedule.service';
 
@@ -33,7 +33,8 @@ export class SchedulingService implements OnApplicationBootstrap {
     @InjectRepository(PaymentMethod)
     private readonly paymentMethodRepository: Repository<PaymentMethod>,
     private readonly creditScheduleService: CreditScheduleService,
-    private readonly holidayLookupService: HolidayLookupService
+    private readonly holidayLookupService: HolidayLookupService,
+    private readonly dataSource: DataSource
   ) {}
 
   private readonly logger = new Logger(SchedulingService.name);
@@ -80,28 +81,32 @@ export class SchedulingService implements OnApplicationBootstrap {
       let nextOccurrence = this.toStartOfDay(recurringExpense.nextOccurrence);
       if (!nextOccurrence || nextOccurrence > DateTime.now()) continue;
       const holidays = await this.holidayLookupService.getHolidays(recurringExpense.holidayCalendar?.uuid);
-      while (nextOccurrence && nextOccurrence <= DateTime.now()) {
-        const newExpense = this.expenseRepository.create({
-          user: { uuid: recurringExpense.user.uuid },
-          description: recurringExpense.description,
-          amount: recurringExpense.amount,
-          currency: recurringExpense.currency,
-          paymentMethod: { uuid: recurringExpense.paymentMethod.uuid },
-          category: { uuid: recurringExpense.category.uuid },
-          taxes: recurringExpense.taxes.map((tax) => ({ uuid: tax.uuid })),
-          date: nextOccurrence.toJSDate(),
-        });
-        await this.expenseRepository.save(newExpense);
-        recurringExpense.lastOccurrence = nextOccurrence.toJSDate();
-        recurringExpense.nextOccurrence = this.nextOccurrenceAfter(
-          recurringExpense.recurrenceRule,
-          holidays,
-          nextOccurrence
-        );
-        nextOccurrence = this.toStartOfDay(recurringExpense.nextOccurrence);
-        createdExpensesCount++;
-      }
-      await this.recurringExpenseRepository.save(recurringExpense);
+      createdExpensesCount += await this.dataSource.transaction(async (manager) => {
+        let created = 0;
+        while (nextOccurrence && nextOccurrence <= DateTime.now()) {
+          const newExpense = this.expenseRepository.create({
+            user: { uuid: recurringExpense.user.uuid },
+            description: recurringExpense.description,
+            amount: recurringExpense.amount,
+            currency: recurringExpense.currency,
+            paymentMethod: { uuid: recurringExpense.paymentMethod.uuid },
+            category: { uuid: recurringExpense.category.uuid },
+            taxes: recurringExpense.taxes.map((tax) => ({ uuid: tax.uuid })),
+            date: nextOccurrence.toJSDate(),
+          });
+          await manager.save(newExpense);
+          recurringExpense.lastOccurrence = nextOccurrence.toJSDate();
+          recurringExpense.nextOccurrence = this.nextOccurrenceAfter(
+            recurringExpense.recurrenceRule,
+            holidays,
+            nextOccurrence
+          );
+          nextOccurrence = this.toStartOfDay(recurringExpense.nextOccurrence);
+          created++;
+        }
+        await manager.save(recurringExpense);
+        return created;
+      });
     }
     this.logger.log(`${createdExpensesCount} recurring expenses processed successfully.`);
     return createdExpensesCount;
@@ -118,27 +123,31 @@ export class SchedulingService implements OnApplicationBootstrap {
       let nextOccurrence = this.toStartOfDay(recurringIncome.nextOccurrence);
       if (!nextOccurrence || nextOccurrence > DateTime.now()) continue;
       const holidays = await this.holidayLookupService.getHolidays(recurringIncome.holidayCalendar?.uuid);
-      while (nextOccurrence && nextOccurrence <= DateTime.now()) {
-        const newIncome = this.incomeRepository.create({
-          user: { uuid: recurringIncome.user.uuid },
-          description: recurringIncome.description,
-          amount: recurringIncome.amount,
-          currency: recurringIncome.currency,
-          account: { uuid: recurringIncome.account.uuid },
-          source: { uuid: recurringIncome.source.uuid },
-          date: nextOccurrence.toJSDate(),
-        });
-        await this.incomeRepository.save(newIncome);
-        recurringIncome.lastOccurrence = nextOccurrence.toJSDate();
-        recurringIncome.nextOccurrence = this.nextOccurrenceAfter(
-          recurringIncome.recurrenceRule,
-          holidays,
-          nextOccurrence
-        );
-        nextOccurrence = this.toStartOfDay(recurringIncome.nextOccurrence);
-        createdIncomesCount++;
-      }
-      await this.recurringIncomeRepository.save(recurringIncome);
+      createdIncomesCount += await this.dataSource.transaction(async (manager) => {
+        let created = 0;
+        while (nextOccurrence && nextOccurrence <= DateTime.now()) {
+          const newIncome = this.incomeRepository.create({
+            user: { uuid: recurringIncome.user.uuid },
+            description: recurringIncome.description,
+            amount: recurringIncome.amount,
+            currency: recurringIncome.currency,
+            account: { uuid: recurringIncome.account.uuid },
+            source: { uuid: recurringIncome.source.uuid },
+            date: nextOccurrence.toJSDate(),
+          });
+          await manager.save(newIncome);
+          recurringIncome.lastOccurrence = nextOccurrence.toJSDate();
+          recurringIncome.nextOccurrence = this.nextOccurrenceAfter(
+            recurringIncome.recurrenceRule,
+            holidays,
+            nextOccurrence
+          );
+          nextOccurrence = this.toStartOfDay(recurringIncome.nextOccurrence);
+          created++;
+        }
+        await manager.save(recurringIncome);
+        return created;
+      });
     }
     this.logger.log(`${createdIncomesCount} recurring incomes processed successfully.`);
     return createdIncomesCount;

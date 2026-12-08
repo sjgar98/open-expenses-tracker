@@ -8,8 +8,6 @@ import { PaymentMethod } from 'src/entities/payment-method.entity';
 import { ExchangeRate } from 'src/entities/exchange-rate.entity';
 import { RecurringExpense } from 'src/entities/recurring-expense.entity';
 import { HistoricExchangeRate } from 'src/entities/historic-exchange-rate.entity';
-import { User } from 'src/entities/user.entity';
-import { UserSettings } from 'src/entities/user-settings.entity';
 import { Saving } from 'src/entities/saving.entity';
 import { SavingsBucket } from 'src/entities/savings-bucket.entity';
 import { PaymentMethodsModule } from '../payment-methods/payment-methods.module';
@@ -25,8 +23,6 @@ import { PaymentMethodsModule } from '../payment-methods/payment-methods.module'
       ExchangeRate,
       RecurringExpense,
       HistoricExchangeRate,
-      User,
-      UserSettings,
     ]),
     PaymentMethodsModule,
   ],

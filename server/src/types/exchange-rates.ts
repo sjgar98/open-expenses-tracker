@@ -5,3 +5,5 @@ export interface OpenExchangeRateLatestResponse {
   base: string;
   rates: Record<string, number>;
 }
+
+export type HistoricRatesByDay = Map<string, Record<string, number>>;
