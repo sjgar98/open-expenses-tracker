@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ApiService } from '../../services/api/api.service';
 import MaterialIcon from '../../components/MaterialIcon/MaterialIcon';
+import { TotalTooltip } from '../Home/widgets/WidgetPieChart';
 
 export default function Stats() {
   const { t } = useTranslation();
@@ -76,6 +77,10 @@ export default function Stats() {
     const [start, end] = dateRange;
     setRangeStart(start);
     setRangeEnd(end);
+  }
+
+  function currencyFormatter(currency: string) {
+    return (value: number) => `${currency} ${value.toFixed(2)}`;
   }
 
   return (
@@ -201,8 +206,16 @@ export default function Stats() {
                 style={{ zIndex: 10 }}
                 data={expensesByCategory!.data}
                 withTooltip
-                tooltipProps={{ wrapperStyle: { width: 'max-content' } }}
-                valueFormatter={(value) => `${expensesByCategory!.displayCurrency} ${value.toFixed(2)}`}
+                tooltipProps={{
+                  wrapperStyle: { width: 'max-content' },
+                  content: () => (
+                    <TotalTooltip
+                      data={expensesByCategory!.data}
+                      formatValue={currencyFormatter(expensesByCategory!.displayCurrency)}
+                    />
+                  ),
+                }}
+                valueFormatter={currencyFormatter(expensesByCategory!.displayCurrency)}
                 withLabels
                 withLabelsLine
                 labelsPosition="outside"
@@ -223,8 +236,16 @@ export default function Stats() {
                 style={{ zIndex: 10 }}
                 data={expensesByPaymentMethod!.data}
                 withTooltip
-                tooltipProps={{ wrapperStyle: { width: 'max-content' } }}
-                valueFormatter={(value) => `${expensesByPaymentMethod!.displayCurrency} ${value.toFixed(2)}`}
+                tooltipProps={{
+                  wrapperStyle: { width: 'max-content' },
+                  content: () => (
+                    <TotalTooltip
+                      data={expensesByPaymentMethod!.data}
+                      formatValue={currencyFormatter(expensesByPaymentMethod!.displayCurrency)}
+                    />
+                  ),
+                }}
+                valueFormatter={currencyFormatter(expensesByPaymentMethod!.displayCurrency)}
                 withLabels
                 withLabelsLine
                 labelsPosition="outside"
